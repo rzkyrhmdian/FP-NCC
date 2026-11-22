@@ -10,12 +10,31 @@ export type PersistedPoll = {
   closedAt?: number;
 };
 
+export type MessageImage = {
+  url: string;
+  width: number;
+  height: number;
+  sizeBytes: number;
+  originalSizeBytes?: number;
+  mimeType: string;
+};
+
+export type MessageReplyRef = {
+  id: string;
+  username: string;
+  preview: string;
+  hasImage?: boolean;
+};
+
 export type PersistedMessage = {
+  id: string;
   username: string;
   message: string;
   room: string;
   timestamp: number;
   type: "chat" | "system";
+  image?: MessageImage;
+  replyTo?: MessageReplyRef;
 };
 
 export type PersistedRoom = {
@@ -24,9 +43,21 @@ export type PersistedRoom = {
   messages: PersistedMessage[];
 };
 
+export type PersistedUser = {
+  username: string;
+  displayName: string;
+  passwordHash: string;
+  passwordSalt: string;
+  avatarUrl: string | null;
+  avatarColor: string;
+  aliases: Record<string, string>;
+  createdAt: number;
+};
+
 export type PersistedState = {
   version: number;
   rooms: PersistedRoom[];
+  users?: PersistedUser[];
 };
 
 export interface ChatStorage {

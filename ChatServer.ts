@@ -1,7 +1,10 @@
 import { Context } from "@oak/oak";
+import AuthService, { PublicUserProfile } from "./AuthService.ts";
 import {
   ChatStorage,
   MemoryStorage,
+  MessageImage,
+  MessageReplyRef,
   PersistedPoll,
   PersistedState,
 } from "./ChatStorage.ts";
@@ -34,11 +37,14 @@ export type Poll = {
 export type SerializedPoll = PersistedPoll;
 
 export type ChatMessage = {
+  id: string;
   username: string;
   message: string;
   room: string;
   timestamp: number;
   type: "chat" | "system";
+  image?: MessageImage;
+  replyTo?: MessageReplyRef;
 };
 
 export type RoomSummary = {
@@ -49,6 +55,9 @@ export type RoomSummary = {
 
 export type UserSummary = {
   username: string;
+  displayName: string;
+  avatarUrl: string | null;
+  avatarColor: string;
   room: string;
 };
 
@@ -68,6 +77,7 @@ type Room = {
 
 export type ChatServerOptions = {
   storage?: ChatStorage;
+  authService?: AuthService;
   persistDebounceMs?: number;
   rateLimitMaxEvents?: number;
   rateLimitWindowMs?: number;
@@ -80,8 +90,69 @@ const MAX_MESSAGE_LENGTH = 1000;
 const MAX_POLL_QUESTION_LENGTH = 200;
 const MAX_POLL_OPTIONS = 8;
 const MAX_POLL_OPTION_LENGTH = 80;
+const MAX_IMAGE_BYTES = 512 * 1024;
 const ROOM_NAME_PATTERN = /^[a-z0-9][a-z0-9-_]{0,31}$/;
+const IMAGE_URL_PATTERN = /^\/uploads\/images\/[a-f0-9-]+\.(webp|jpg|png)$/;
+const ALLOWED_IMAGE_MIME = new Set(["image/webp", "image/jpeg", "image/png"]);
 const WS_OPEN = 1;
+
+export function getCookieValue(
+  cookieHeader: string | null,
+  name: string,
+): string | null {
+  if (!cookieHeader) return null;
+  for (const part of cookieHeader.split(";")) {
+    const eq = part.indexOf("=");
+    if (eq === -1) continue;
+    const key = part.slice(0, eq).trim();
+    if (key === name) {
+      return decodeURIComponent(part.slice(eq + 1).trim());
+    }
+  }
+  return null;
+}
+
+function validateImagePayload(raw: unknown): MessageImage | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.url !== "string" ||
+    !IMAGE_URL_PATTERN.test(obj.url) ||
+    typeof obj.width !== "number" ||
+    !Number.isFinite(obj.width) ||
+    obj.width <= 0 ||
+    obj.width > 4096 ||
+    typeof obj.height !== "number" ||
+    !Number.isFinite(obj.height) ||
+    obj.height <= 0 ||
+    obj.height > 4096 ||
+    typeof obj.sizeBytes !== "number" ||
+    !Number.isFinite(obj.sizeBytes) ||
+    obj.sizeBytes <= 0 ||
+    obj.sizeBytes > MAX_IMAGE_BYTES ||
+    typeof obj.mimeType !== "string" ||
+    !ALLOWED_IMAGE_MIME.has(obj.mimeType)
+  ) {
+    return null;
+  }
+
+  const image: MessageImage = {
+    url: obj.url,
+    width: Math.round(obj.width),
+    height: Math.round(obj.height),
+    sizeBytes: Math.round(obj.sizeBytes),
+    mimeType: obj.mimeType,
+  };
+
+  if (
+    typeof obj.originalSizeBytes === "number" &&
+    Number.isFinite(obj.originalSizeBytes) &&
+    obj.originalSizeBytes > 0
+  ) {
+    image.originalSizeBytes = Math.round(obj.originalSizeBytes);
+  }
+  return image;
+}
 
 export default class ChatServer {
   private rooms: Map<string, Room> = new Map([
@@ -101,6 +172,7 @@ export default class ChatServer {
   private rateLimitLog = new Map<string, number[]>();
 
   private storage: ChatStorage;
+  private authService?: AuthService;
   private persistDebounceMs: number;
   private rateLimitMaxEvents: number;
   private rateLimitWindowMs: number;
@@ -109,14 +181,25 @@ export default class ChatServer {
 
   constructor(options: ChatServerOptions = {}) {
     this.storage = options.storage ?? new MemoryStorage();
+    this.authService = options.authService;
     this.persistDebounceMs = options.persistDebounceMs ?? 150;
     this.rateLimitMaxEvents = options.rateLimitMaxEvents ?? 25;
     this.rateLimitWindowMs = options.rateLimitWindowMs ?? 5000;
   }
 
   public async init(): Promise<void> {
+    if (this.authService) {
+      this.authService.setOnUsersChanged(() => this.schedulePersist());
+    }
+
     const saved = await this.storage.load();
-    if (!saved || !Array.isArray(saved.rooms)) return;
+    if (!saved) return;
+
+    if (this.authService && Array.isArray(saved.users)) {
+      this.authService.hydrateUsers(saved.users);
+    }
+
+    if (!Array.isArray(saved.rooms)) return;
 
     for (const savedRoom of saved.rooms) {
       if (
@@ -137,13 +220,32 @@ export default class ChatServer {
               typeof m.timestamp === "number",
           )
           .slice(-MAX_ROOM_MESSAGES)
-          .map((m) => ({
-            username: m.username,
-            message: m.message,
-            room: savedRoom.name,
-            timestamp: m.timestamp,
-            type: m.type === "system" ? "system" : "chat",
-          }))
+          .map((m) => {
+            const img = validateImagePayload(m.image);
+            const replyTo = m.replyTo &&
+                typeof m.replyTo === "object" &&
+                typeof m.replyTo.id === "string" &&
+                typeof m.replyTo.username === "string" &&
+                typeof m.replyTo.preview === "string"
+              ? {
+                id: m.replyTo.id,
+                username: m.replyTo.username,
+                preview: m.replyTo.preview,
+                ...(m.replyTo.hasImage ? { hasImage: true } : {}),
+              }
+              : undefined;
+
+            return {
+              id: typeof m.id === "string" && m.id ? m.id : crypto.randomUUID(),
+              username: m.username,
+              message: m.message,
+              room: savedRoom.name,
+              timestamp: m.timestamp,
+              type: m.type === "system" ? "system" : "chat",
+              ...(img ? { image: img } : {}),
+              ...(replyTo ? { replyTo } : {}),
+            };
+          })
         : [];
 
       let hydratedPoll: Poll | null = null;
@@ -235,8 +337,38 @@ export default class ChatServer {
     await this.flush();
   }
 
+  public notifyProfileUpdated(username: string): void {
+    if (!this.authService) return;
+    const profile = this.authService.getPublicProfile(username);
+    this.broadcast({ event: "profile-updated", profile });
+    this.broadcastUsers();
+  }
+
   public async handleConnection(ctx: Context): Promise<void> {
     const socket = await ctx.upgrade() as ManagedSocket;
+
+    if (this.authService) {
+      const cookieHeader = ctx.request.headers.get("cookie");
+      const pageToken = getCookieValue(cookieHeader, "fp_page_token") ??
+        ctx.request.headers.get("x-page-token");
+      const sessionToken = getCookieValue(cookieHeader, "fp_session_token") ??
+        ctx.request.url.searchParams.get("token");
+
+      if (!this.authService.isPageUnlocked(pageToken)) {
+        socket.close(1008, "Kata sandi halaman belum diverifikasi");
+        return;
+      }
+
+      const user = this.authService.getSessionUser(sessionToken);
+      if (!user) {
+        socket.close(1008, "Sesi login tidak valid atau kedaluwarsa");
+        return;
+      }
+
+      this.attachClient(user.username, socket, { replaceExisting: true });
+      return;
+    }
+
     const rawUsername = ctx.request.url.searchParams.get("username");
     this.attachClient(rawUsername, socket);
   }
@@ -244,20 +376,41 @@ export default class ChatServer {
   public attachClient(
     rawUsername: string | null,
     socket: ManagedSocket,
+    options: { replaceExisting?: boolean } = {},
   ): boolean {
     const username = rawUsername?.trim() ?? "";
 
     if (
       !username ||
       username.length > MAX_USERNAME_LENGTH ||
-      username.toLowerCase() === "system" ||
-      this.hasActiveUsername(username)
+      username.toLowerCase() === "system"
     ) {
-      socket.close(
-        1008,
-        `Username ${username} is already taken or invalid`,
-      );
+      socket.close(1008, `Username ${username} is already taken or invalid`);
       return false;
+    }
+
+    const existingKey = this.findActiveUsername(username);
+    if (existingKey) {
+      if (!options.replaceExisting) {
+        socket.close(1008, `Username ${username} is already taken or invalid`);
+        return false;
+      }
+      const oldSocket = this.connectedClients.get(existingKey);
+      if (oldSocket) {
+        oldSocket.onclose = null;
+        oldSocket.onmessage = null;
+        oldSocket.close(4001, "Sesi dibuka di jendela baru");
+      }
+      this.connectedClients.delete(existingKey);
+      const oldRoom = this.userRooms.get(existingKey);
+      if (oldRoom) {
+        this.rooms.get(oldRoom)?.members.delete(existingKey);
+        this.userRooms.delete(existingKey);
+      }
+      for (const r of this.rooms.values()) {
+        r.members.delete(existingKey);
+        r.typingUsers.delete(existingKey);
+      }
     }
 
     socket.username = username;
@@ -276,10 +429,13 @@ export default class ChatServer {
       this.broadcastUsers();
       this.broadcastRooms();
       this.sendRoomState(socket, "global");
-      this.broadcastSystemMessage(
-        "global",
-        `${username} bergabung ke room #global`,
-      );
+      if (!existingKey) {
+        const display = this.resolvePublicName(username);
+        this.broadcastSystemMessage(
+          "global",
+          `${display} bergabung ke room #global`,
+        );
+      }
     };
 
     if (socket.readyState === WS_OPEN) {
@@ -290,14 +446,19 @@ export default class ChatServer {
     return true;
   }
 
-  private hasActiveUsername(candidate: string): boolean {
+  private findActiveUsername(candidate: string): string | null {
     const lowered = candidate.toLowerCase();
     for (const existing of this.connectedClients.keys()) {
       if (existing.toLowerCase() === lowered) {
-        return true;
+        return existing;
       }
     }
-    return false;
+    return null;
+  }
+
+  private resolvePublicName(username: string): string {
+    if (!this.authService) return username;
+    return this.authService.getPublicProfile(username).displayName || username;
   }
 
   private isRateLimited(username: string): boolean {
@@ -348,7 +509,11 @@ export default class ChatServer {
         Array.isArray(parsed) ||
         typeof parsed.event !== "string"
       ) {
-        this.sendError(username, "INVALID_PAYLOAD", "Format pesan tidak valid.");
+        this.sendError(
+          username,
+          "INVALID_PAYLOAD",
+          "Format pesan tidak valid.",
+        );
         return;
       }
       data = parsed as Record<string, unknown>;
@@ -396,13 +561,8 @@ export default class ChatServer {
 
     switch (data.event) {
       case "send-message": {
-        if (typeof data.message !== "string") {
-          return;
-        }
-        const trimmedMessage = data.message.trim();
-        if (trimmedMessage.length === 0) {
-          return;
-        }
+        const rawText = typeof data.message === "string" ? data.message : "";
+        const trimmedMessage = rawText.trim();
         if (trimmedMessage.length > MAX_MESSAGE_LENGTH) {
           this.sendError(
             username,
@@ -411,17 +571,53 @@ export default class ChatServer {
           );
           return;
         }
+
+        let validImage: MessageImage | undefined;
+        if (data.image !== undefined && data.image !== null) {
+          const parsedImg = validateImagePayload(data.image);
+          if (!parsedImg) {
+            this.sendError(
+              username,
+              "INVALID_IMAGE",
+              "Lampiran gambar tidak valid atau melebihi batas ukuran.",
+            );
+            return;
+          }
+          validImage = parsedImg;
+        }
+
+        if (trimmedMessage.length === 0 && !validImage) {
+          return;
+        }
+
         const room = this.userRooms.get(username) || "global";
         this.clearTyping(username, room);
 
+        const roomObj = this.rooms.get(room);
+        let replyTo: MessageReplyRef | undefined;
+        if (typeof data.replyToId === "string" && data.replyToId && roomObj) {
+          const target = roomObj.messages.find((m) => m.id === data.replyToId);
+          if (target) {
+            replyTo = {
+              id: target.id,
+              username: target.username,
+              preview: target.message.slice(0, 120),
+              ...(target.image ? { hasImage: true } : {}),
+            };
+          }
+        }
+
         const chatMsg: ChatMessage = {
+          id: crypto.randomUUID(),
           username,
           message: trimmedMessage,
           room,
           timestamp: Date.now(),
           type: "chat",
+          ...(validImage ? { image: validImage } : {}),
+          ...(replyTo ? { replyTo } : {}),
         };
-        const roomObj = this.rooms.get(room);
+
         if (roomObj) {
           roomObj.messages.push(chatMsg);
           if (roomObj.messages.length > MAX_ROOM_MESSAGES) {
@@ -478,14 +674,20 @@ export default class ChatServer {
 
         const socket = this.connectedClients.get(username);
         if (socket && socket.readyState === WS_OPEN) {
-          socket.send(JSON.stringify({ event: "room-created", room: normalized }));
+          socket.send(
+            JSON.stringify({ event: "room-created", room: normalized }),
+          );
         }
         break;
       }
 
       case "switch-room": {
         if (typeof data.room !== "string" || !this.rooms.has(data.room)) {
-          this.sendError(username, "ROOM_NOT_FOUND", "Room tujuan tidak ditemukan.");
+          this.sendError(
+            username,
+            "ROOM_NOT_FOUND",
+            "Room tujuan tidak ditemukan.",
+          );
           return;
         }
         const prevRoom = this.userRooms.get(username);
@@ -505,13 +707,14 @@ export default class ChatServer {
         if (prevRoom && prevRoom !== data.room) {
           this.broadcastRooms();
           this.broadcastUsers();
+          const display = this.resolvePublicName(username);
           this.broadcastSystemMessage(
             prevRoom,
-            `${username} pindah ke room #${data.room}`,
+            `${display} pindah ke room #${data.room}`,
           );
           this.broadcastSystemMessage(
             data.room,
-            `${username} bergabung ke room #${data.room}`,
+            `${display} bergabung ke room #${data.room}`,
           );
         }
         break;
@@ -533,7 +736,10 @@ export default class ChatServer {
         }
 
         const question = data.question.trim();
-        if (question.length === 0 || question.length > MAX_POLL_QUESTION_LENGTH) {
+        if (
+          question.length === 0 ||
+          question.length > MAX_POLL_QUESTION_LENGTH
+        ) {
           this.sendError(
             username,
             "INVALID_POLL",
@@ -547,7 +753,10 @@ export default class ChatServer {
         for (const rawOpt of data.options) {
           if (typeof rawOpt !== "string") continue;
           const cleaned = rawOpt.trim();
-          if (cleaned.length === 0 || cleaned.length > MAX_POLL_OPTION_LENGTH) {
+          if (
+            cleaned.length === 0 ||
+            cleaned.length > MAX_POLL_OPTION_LENGTH
+          ) {
             continue;
           }
           const key = cleaned.toLowerCase();
@@ -688,12 +897,13 @@ export default class ChatServer {
 
   private writeStateNow(): Promise<void> {
     const state: PersistedState = {
-      version: 1,
+      version: 2,
       rooms: [...this.rooms.values()].map((room) => ({
         name: room.name,
         poll: room.poll ? this.serializePoll(room.poll) : null,
         messages: room.messages,
       })),
+      ...(this.authService ? { users: this.authService.exportUsers() } : {}),
     };
     return this.storage.save(state);
   }
@@ -702,6 +912,10 @@ export default class ChatServer {
     const room = this.rooms.get(roomName);
     if (!room || socket.readyState !== WS_OPEN) return;
 
+    const profiles: Record<string, PublicUserProfile> = this.authService
+      ? this.authService.getAllPublicProfiles()
+      : {};
+
     socket.send(
       JSON.stringify({
         event: "room-state",
@@ -709,6 +923,7 @@ export default class ChatServer {
         messages: room.messages,
         poll: room.poll ? this.serializePoll(room.poll) : null,
         memberCount: room.members.size,
+        profiles,
       }),
     );
   }
@@ -743,7 +958,8 @@ export default class ChatServer {
     this.broadcastUsers();
     this.broadcastRooms();
     if (room) {
-      this.broadcastSystemMessage(room, `${username} keluar dari chat`);
+      const display = this.resolvePublicName(username);
+      this.broadcastSystemMessage(room, `${display} keluar dari chat`);
     }
     console.log(`Client ${username} disconnected`);
   }
@@ -751,6 +967,7 @@ export default class ChatServer {
   private broadcastSystemMessage(room: string, message: string): void {
     this.broadcastToRoom(room, {
       event: "send-message",
+      id: crypto.randomUUID(),
       username: "System",
       message,
       room,
@@ -770,10 +987,16 @@ export default class ChatServer {
 
   private broadcastUsers(): void {
     const usernames = [...this.connectedClients.keys()];
-    const users: UserSummary[] = usernames.map((username) => ({
-      username,
-      room: this.userRooms.get(username) || "global",
-    }));
+    const users: UserSummary[] = usernames.map((username) => {
+      const profile = this.authService?.getPublicProfile(username);
+      return {
+        username,
+        displayName: profile?.displayName ?? username,
+        avatarUrl: profile?.avatarUrl ?? null,
+        avatarColor: profile?.avatarColor ?? "#334155",
+        room: this.userRooms.get(username) || "global",
+      };
+    });
     this.broadcast({ event: "update-users", usernames, users });
   }
 
