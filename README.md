@@ -1,58 +1,59 @@
-# FP-NCC: Real-time Deno Chat App dengan Room dan Polling
+# FP-NCC: Real-time Deno Chat App dengan Room, Polling, Auth, Media & Reply
 
 ## Latar Belakang Masalah
 Komunikasi tim kecil atau kelompok belajar membutuhkan:
-- Percakapan real-time tanpa refresh halaman.
-- Pemisahan topik diskusi per room lengkap dengan riwayat pesan.
-- Voting cepat per room yang tetap terlihat selama percakapan berlangsung.
+- Percakapan real-time tanpa refresh halaman, lengkap dengan kontrol akses halaman dan akun.
+- Pemisahan topik diskusi per room beserta riwayat pesan, gambar, balasan pesan, dan polling.
+- Identitas pengguna yang dapat dipersonalisasi (foto profil dan nama kontak khusus per akun).
 
 ## Fitur Utama
-- **Multi-room chat terisolasi**: Default room `#global`, pembuatan room baru dengan normalisasi slug, perpindahan room otomatis memuat riwayat 100 pesan terakhir, dan lencana aktivitas belum dibaca (`+N`) untuk room lain.
-- **Kehadiran & indikator real-time**: Jumlah anggota per room, daftar pengguna online beserta room aktif masing-masing, indikator mengetik (`sedang mengetik...`), dan status koneksi WebSocket (`Terhubung` / `Menyambungkan` / `Terputus`).
-- **Polling interaktif per room**:
-  - Kartu `#pinned-poll` tersemat di atas percakapan dan dapat dilipat (`Tampilkan` / `Sembunyikan`).
-  - Deduplikasi opsi otomatis (2 sampai 8 opsi unik).
-  - Pengubah pilihan suara (*change vote*) selama polling berstatus terbuka.
-  - Penutupan polling oleh pembuat (`Tutup Polling`) dengan penanda pemenang `[Terbanyak]`.
-- **Persistensi otomatis**: Room, riwayat pesan, dan status polling disimpan ke `data/chat-state.json` secara atomik sehingga tidak hilang saat server restart.
-- **Keamanan & ketahanan**: Static file serving terkunci pada direktori `public/`, validasi payload WebSocket, rate limiting per user, heartbeat `ping`/`pong`, endpoint `/health`, dan aksesibilitas keyboard WCAG 2.2 AA (focus trap modal, `:focus-visible`, target sentuh minimal `44px`).
+- **Gerbang Kata Sandi Halaman (Page Password Gate)**: Halaman login hanya terbuka setelah pengguna memasukkan kata sandi halaman (`PAGE_PASSWORD`, default `fp-ncc-2026`).
+- **Autentikasi Akun (Login & Daftar)**: Pendaftaran dan login berbasis `username` dan `password` dengan hashing PBKDF2 SHA-256 + salt unik serta cookie sesi `HttpOnly`.
+- **Nama Khusus Pengguna Lain (Private Contact Alias)**: Setiap akun dapat mengatur nama panggilan khusus untuk pengguna lain (`Atur` di sidebar atau `Kelola Nama Khusus`) yang hanya terlihat di akun miliknya sendiri, tetap disertai handle asli (`@username`).
+- **Foto Profil & Avatar Inisial Fallback**: Unggah foto profil JPG/PNG/WebP (otomatis dipotong persegi `256x256` WebP) atau pilih dari 5 warna avatar inisial dengan kontras WCAG 2.2 AA.
+- **Kirim Gambar & Auto-Kompresi**: Pilih dari dropdown lampiran (`Kirim Gambar`), otomatis dikompresi ke maksimal `1280px` dan `500 KB` (WebP/JPEG) sebelum diunggah, lalu tampil langsung di room chat lengkap dengan pratinjau penuh (lightbox).
+- **Balas Pesan (Reply Message)**: Balas pesan teks maupun pesan gambar dengan kotak kutipan interaktif yang dapat diklik untuk melompat ke pesan asal.
+- **Komposer Ringkas**: Dropdown lampiran (ikon klip kertas untuk `Kirim Gambar` dan `Buat Polling`) serta tombol kirim berikon pesawat kertas.
+- **Multi-room Chat & Polling Interaktif**: Default room `#global`, normalisasi slug room baru, lencana aktivitas (`+N`) & `[Poll]`, indikator mengetik, pengelompokan pesan, *change vote*, `Tutup Polling`, serta persistensi atomik ke `data/chat-state.json`.
 
 ## Arsitektur Singkat
-- **Backend**: Deno 2 + Oak (`main.ts`, `ChatServer.ts`, `ChatStorage.ts`).
-- **Frontend**: HTML semantik, CSS responsif 3 state (`< 640px`, `640px-1023px`, `>= 1024px`), JavaScript vanilla (`public/`).
-- **Realtime channel**: WebSocket endpoint `/start_web_socket` dengan heartbeat `ping`/`pong`.
-- **Healthcheck**: `GET /health` (mengembalikan uptime, jumlah user online, room, dan polling aktif).
-- **Reverse proxy**: Nginx dengan dukungan upgrade WebSocket dan timeout `3600s` (`conf/nginx/http.conf`).
+- **Backend**: Deno 2 + Oak (`main.ts`, `ChatServer.ts`, `ChatStorage.ts`, `AuthService.ts`, `MediaStore.ts`).
+- **Frontend**: HTML semantik, CSS responsif 3 state (`< 640px`, `640px-1023px`, `>= 1024px`), JavaScript vanilla dengan kompresi Canvas client-side (`public/`).
+- **Realtime channel**: WebSocket terautentikasi pada `/start_web_socket` dengan heartbeat `ping`/`pong`.
+- **HTTP API**: `/api/gate/unlock`, `/api/gate/lock`, `/api/auth/status`, `/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/profile`, `/api/profile/avatar`, `/api/aliases/:targetUsername`, `/api/uploads/image`, `/uploads/:category/:filename`, dan `/health`.
+- **Reverse proxy**: Nginx dengan upgrade WebSocket dan timeout `3600s` (`conf/nginx/http.conf`).
 
-## Struktur Proyek
-- `main.ts`: Entry point Oak, security headers, `/health`, routing WebSocket, dan static file server `public/`.
-- `ChatServer.ts`: Logika WebSocket (user, room, chat, polling, typing, rate limiting, heartbeat).
-- `ChatStorage.ts`: Abstraksi persistensi (`JsonFileStorage` atomik dan `MemoryStorage` untuk pengujian).
-- `ChatServer_test.ts`: Suite pengujian otomatis menggunakan `@std/assert`.
-- `public/`: Antarmuka pengguna (`index.html`, `style.css`, `app.js`).
-- `Dockerfile`, `docker-compose.yml`, `conf/nginx/http.conf`: Konfigurasi container non-root dan reverse proxy.
+## Konfigurasi Environment Variable
+| Variabel | Default | Keterangan |
+|---|---|---|
+| `PORT` | `8080` | Port server HTTP/WebSocket Oak. |
+| `PAGE_PASSWORD` | `fp-ncc-2026` | Kata sandi gerbang akses halaman sebelum login akun. |
+| `DATA_PATH` | `./data/chat-state.json` | Lokasi penyimpanan state room, pesan, polling, dan akun pengguna. |
+| `UPLOADS_DIR` | `./data/uploads` | Direktori penyimpanan foto profil dan gambar chat terkompresi. |
 
 ## Cara Menjalankan Aplikasi
 
 ### Opsi A: Secara Lokal (tanpa Docker)
 Prasyarat: Deno 2 terpasang.
 
-1. Jalankan mode pengembangan (auto-reload):
+1. (Opsional) Atur kata sandi halaman kustom:
+```powershell
+$env:PAGE_PASSWORD = "kata-sandi-rahasia"
+```
+2. Jalankan mode pengembangan atau produksi:
 ```bash
 deno task dev
-```
-Atau mode produksi:
-```bash
+# atau
 deno task start
 ```
-2. Buka browser ke `http://localhost:8080`.
+3. Buka browser ke `http://localhost:8080`.
 
 ### Opsi B: Menggunakan Docker Compose
 Prasyarat: Docker dan Docker Compose terpasang.
 
 1. Build dan jalankan service:
 ```bash
-docker compose up --build
+PAGE_PASSWORD=kata-sandi-rahasia docker compose up --build
 ```
 2. Akses aplikasi melalui Nginx di `http://localhost` (endpoint health: `http://localhost/health`).
 3. Hentikan service:

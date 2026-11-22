@@ -1,4 +1,5 @@
 import { assertEquals, assertExists } from "@std/assert";
+import AuthService from "./AuthService.ts";
 import ChatServer, { ClientSocket } from "./ChatServer.ts";
 import { JsonFileStorage, MemoryStorage } from "./ChatStorage.ts";
 
@@ -46,7 +47,10 @@ class MockSocket implements ClientSocket {
 }
 
 Deno.test("rejects empty, reserved, and duplicate usernames with code 1008", async () => {
-  const server = new ChatServer({ storage: new MemoryStorage(), persistDebounceMs: 0 });
+  const server = new ChatServer({
+    storage: new MemoryStorage(),
+    persistDebounceMs: 0,
+  });
   await server.init();
 
   const emptySocket = new MockSocket();
@@ -69,7 +73,10 @@ Deno.test("rejects empty, reserved, and duplicate usernames with code 1008", asy
 });
 
 Deno.test("handles malformed payloads without crashing and sends structured errors", async () => {
-  const server = new ChatServer({ storage: new MemoryStorage(), persistDebounceMs: 0 });
+  const server = new ChatServer({
+    storage: new MemoryStorage(),
+    persistDebounceMs: 0,
+  });
   await server.init();
 
   const alice = new MockSocket();
@@ -89,7 +96,10 @@ Deno.test("handles malformed payloads without crashing and sends structured erro
 });
 
 Deno.test("room creation, switching, unread activity, and disconnect cleanup", async () => {
-  const server = new ChatServer({ storage: new MemoryStorage(), persistDebounceMs: 0 });
+  const server = new ChatServer({
+    storage: new MemoryStorage(),
+    persistDebounceMs: 0,
+  });
   await server.init();
 
   const alice = new MockSocket();
@@ -114,7 +124,11 @@ Deno.test("room creation, switching, unread activity, and disconnect cleanup", a
   assertEquals(state?.memberCount, 1);
 
   bob.clearSent();
-  alice.emitMessage({ event: "send-message", message: "Halo tim backend", room: "backend-dev" });
+  alice.emitMessage({
+    event: "send-message",
+    message: "Halo tim backend",
+    room: "backend-dev",
+  });
   // Bob does not receive backend-dev chat body, only lightweight room-activity notification
   assertEquals(bob.lastEvent("send-message"), undefined);
   assertEquals(bob.lastEvent("room-activity")?.room, "backend-dev");
@@ -128,7 +142,10 @@ Deno.test("room creation, switching, unread activity, and disconnect cleanup", a
 });
 
 Deno.test("poll isolation per room, option dedup, change vote, and creator-only close", async () => {
-  const server = new ChatServer({ storage: new MemoryStorage(), persistDebounceMs: 0 });
+  const server = new ChatServer({
+    storage: new MemoryStorage(),
+    persistDebounceMs: 0,
+  });
   await server.init();
 
   const alice = new MockSocket();
@@ -144,7 +161,10 @@ Deno.test("poll isolation per room, option dedup, change vote, and creator-only 
     room: "global",
   });
 
-  const created = alice.lastEvent("poll-created")?.poll as Record<string, unknown>;
+  const created = alice.lastEvent("poll-created")?.poll as Record<
+    string,
+    unknown
+  >;
   assertExists(created);
   assertEquals(created.options, ["Soto", "Bakso", "Nasi Goreng"]);
   assertEquals(created.status, "open");
@@ -152,7 +172,10 @@ Deno.test("poll isolation per room, option dedup, change vote, and creator-only 
   // Bob votes Soto then changes vote to Bakso
   bob.emitMessage({ event: "vote", option: "Soto", room: "global" });
   bob.emitMessage({ event: "vote", option: "Bakso", room: "global" });
-  const updated = alice.lastEvent("poll-updated")?.poll as Record<string, unknown>;
+  const updated = alice.lastEvent("poll-updated")?.poll as Record<
+    string,
+    unknown
+  >;
   const votes = updated.votes as Record<string, string[]>;
   assertEquals(votes["Soto"], []);
   assertEquals(votes["Bakso"], ["Bob"]);
@@ -164,7 +187,10 @@ Deno.test("poll isolation per room, option dedup, change vote, and creator-only 
 
   // Creator closes poll
   alice.emitMessage({ event: "close-poll", room: "global" });
-  const closed = bob.lastEvent("poll-updated")?.poll as Record<string, unknown>;
+  const closed = bob.lastEvent("poll-updated")?.poll as Record<
+    string,
+    unknown
+  >;
   assertEquals(closed.status, "closed");
 
   // Voting after close is rejected
@@ -233,7 +259,10 @@ Deno.test("JsonFileStorage persists rooms, messages, and polls across server res
     server1.attachClient("Alice", alice);
     alice.emitMessage({ event: "create-room", room: "kuliah" });
     alice.emitMessage({ event: "switch-room", room: "kuliah" });
-    alice.emitMessage({ event: "send-message", message: "Catatan pertemuan 7" });
+    alice.emitMessage({
+      event: "send-message",
+      message: "Catatan pertemuan 7",
+    });
     alice.emitMessage({
       event: "create-poll",
       question: "Jadwal demo?",
@@ -262,6 +291,149 @@ Deno.test("JsonFileStorage persists rooms, messages, and polls across server res
     assertExists(poll);
     assertEquals(poll.question, "Jadwal demo?");
     assertEquals((poll.votes as Record<string, string[]>)["Selasa"], ["Alice"]);
+
+    await server2.dispose();
+  } finally {
+    await Deno.remove(tempDir, { recursive: true });
+  }
+});
+
+Deno.test("image attachments, reply-to-message linking, and external URL validation", async () => {
+  const server = new ChatServer({
+    storage: new MemoryStorage(),
+    persistDebounceMs: 0,
+  });
+  await server.init();
+
+  const alice = new MockSocket();
+  const bob = new MockSocket();
+  server.attachClient("alice", alice);
+  server.attachClient("bob", bob);
+
+  // Untrusted external image URL is rejected
+  alice.clearSent();
+  alice.emitMessage({
+    event: "send-message",
+    message: "Bad image",
+    image: {
+      url: "https://evil.example/a.png",
+      width: 640,
+      height: 360,
+      sizeBytes: 12000,
+      mimeType: "image/png",
+    },
+  });
+  assertEquals(alice.lastEvent("error")?.code, "INVALID_IMAGE");
+
+  // Valid uploaded compressed WebP image without caption succeeds
+  const validUrl = "/uploads/images/123e4567-e89b-12d3-a456-426614174000.webp";
+  alice.emitMessage({
+    event: "send-message",
+    message: "",
+    image: {
+      url: validUrl,
+      width: 1280,
+      height: 720,
+      sizeBytes: 340000,
+      originalSizeBytes: 2800000,
+      mimeType: "image/webp",
+    },
+  });
+
+  const imgMsg = bob.lastEvent("send-message");
+  assertExists(imgMsg);
+  assertExists(imgMsg.id);
+  assertEquals((imgMsg.image as Record<string, unknown>).url, validUrl);
+
+  // Bob replies to Alice's image message
+  bob.emitMessage({
+    event: "send-message",
+    message: "Gambarnya jelas!",
+    replyToId: imgMsg.id,
+  });
+
+  const replyMsg = alice.lastEvent("send-message");
+  assertExists(replyMsg);
+  const replyRef = replyMsg.replyTo as Record<string, unknown>;
+  assertExists(replyRef);
+  assertEquals(replyRef.id, imgMsg.id);
+  assertEquals(replyRef.username, "alice");
+  assertEquals(replyRef.hasImage, true);
+
+  await server.dispose();
+});
+
+Deno.test("AuthService + ChatServer persist users, notify profile updates, and replace stale sockets", async () => {
+  const tempDir = await Deno.makeTempDir();
+  const filePath = `${tempDir}/state.json`;
+
+  try {
+    const auth1 = new AuthService({ pagePassword: "demo" });
+    const server1 = new ChatServer({
+      storage: new JsonFileStorage(filePath),
+      authService: auth1,
+      persistDebounceMs: 0,
+    });
+    await server1.init();
+
+    await auth1.register("rizky", "sandi123", "Rizky");
+    await auth1.register("budi", "sandi123", "Budi");
+
+    const rizkySock1 = new MockSocket();
+    const budiSock = new MockSocket();
+    server1.attachClient("rizky", rizkySock1, { replaceExisting: true });
+    server1.attachClient("budi", budiSock, { replaceExisting: true });
+
+    // Replacing socket closes old socket cleanly with code 4001
+    const rizkySock2 = new MockSocket();
+    server1.attachClient("rizky", rizkySock2, { replaceExisting: true });
+    assertEquals(rizkySock1.closeCode, 4001);
+
+    // Update profile and broadcast to online peers
+    await auth1.updateProfile("rizky", {
+      displayName: "Rizky R.",
+      avatarUrl: "/uploads/avatars/123e4567-e89b-12d3-a456-426614174000.webp",
+    });
+    server1.notifyProfileUpdated("rizky");
+
+    const profileEvt = budiSock.lastEvent("profile-updated")?.profile as Record<
+      string,
+      unknown
+    >;
+    assertExists(profileEvt);
+    assertEquals(profileEvt.displayName, "Rizky R.");
+    assertEquals(
+      profileEvt.avatarUrl,
+      "/uploads/avatars/123e4567-e89b-12d3-a456-426614174000.webp",
+    );
+
+    rizkySock2.emitMessage({
+      event: "send-message",
+      message: "Pesan terautentikasi",
+    });
+    await server1.dispose();
+
+    // Restart and confirm both users and messages reload from v2 JSON storage
+    const auth2 = new AuthService({ pagePassword: "demo" });
+    const server2 = new ChatServer({
+      storage: new JsonFileStorage(filePath),
+      authService: auth2,
+      persistDebounceMs: 0,
+    });
+    await server2.init();
+
+    const loginRes = await auth2.login("rizky", "sandi123");
+    assertEquals(loginRes.ok, true);
+    if (loginRes.ok) {
+      assertEquals(loginRes.data.user.displayName, "Rizky R.");
+    }
+
+    const sockAfter = new MockSocket();
+    server2.attachClient("budi", sockAfter, { replaceExisting: true });
+    const state = sockAfter.lastEvent("room-state");
+    assertExists(state);
+    assertEquals((state.messages as { message: string }[])[0].message, "Pesan terautentikasi");
+    assertExists((state.profiles as Record<string, unknown>)["rizky"]);
 
     await server2.dispose();
   } finally {

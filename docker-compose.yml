@@ -5,6 +5,8 @@ services:
     environment:
       - PORT=8080
       - DATA_PATH=/app/data/chat-state.json
+      - UPLOADS_DIR=/app/data/uploads
+      - PAGE_PASSWORD=${PAGE_PASSWORD:-fp-ncc-2026}
     volumes:
       - ./data:/app/data
     expose:

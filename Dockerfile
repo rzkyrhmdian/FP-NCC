@@ -3,12 +3,12 @@ FROM denoland/deno:2.3.1
 WORKDIR /app
 
 COPY deno.json deno.lock ./
-COPY main.ts ChatServer.ts ChatStorage.ts ./
+COPY main.ts ChatServer.ts ChatStorage.ts AuthService.ts MediaStore.ts ./
 RUN deno cache main.ts
 
 COPY public ./public
 
-RUN mkdir -p /app/data && chown -R deno:deno /app
+RUN mkdir -p /app/data/uploads && chown -R deno:deno /app
 
 USER deno
 
