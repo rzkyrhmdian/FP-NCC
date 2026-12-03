@@ -1,938 +1,1009 @@
 <!DOCTYPE html>
 <html lang="id">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>FP-NCC Chat &amp; Polling</title>
-    <link rel="stylesheet" href="/style.css" />
-    <script defer type="module" src="/app.js"></script>
-  </head>
 
-  <body>
-    <div id="boot-view" class="boot-view" role="status" aria-live="polite">
-      <p class="boot-card">Memuat sesi FP-NCC Chat...</p>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FP-NCC Chat &amp; Polling</title>
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <link rel="stylesheet" href="/style.css" />
+  <script defer type="module" src="/app.js"></script>
+</head>
+
+<body>
+  <div id="boot-view" class="boot-view" role="status" aria-live="polite">
+    <div class="boot-card">
+      <img src="/logo.png" alt="" class="brand-logo brand-logo-sm" width="30" height="30" />
+      <span>Memuat sesi FP-NCC Chat...</span>
     </div>
+  </div>
 
-    <!-- VIEW 1: PAGE PASSWORD GATE -->
-    <div id="gate-view" class="auth-shell" hidden>
-      <aside class="auth-rail" aria-label="Alur akses halaman">
-        <span class="auth-pill">FP-NCC v2</span>
-        <h1>FP-NCC Chat</h1>
-        <p class="auth-desc">
-          Aplikasi chat multi-room dan polling real-time dengan gerbang kata sandi halaman,
-          login akun, nama kontak khusus, foto profil, kirim gambar terkompresi, dan balas pesan.
-        </p>
-
-        <p class="auth-steps-heading">ALUR AKSES</p>
-        <ol class="auth-steps">
-          <li class="auth-step auth-step-active">
-            <span class="step-num">01</span>
-            <div class="step-copy">
-              <strong>Kata Sandi Halaman</strong>
-              <span>Verifikasi akses ruang privat</span>
-            </div>
-            <span class="step-badge step-badge-active">Aktif</span>
-          </li>
-          <li class="auth-step">
-            <span class="step-num">02</span>
-            <div class="step-copy">
-              <strong>Login Akun</strong>
-              <span>Masuk dengan username dan kata sandi</span>
-            </div>
-          </li>
-          <li class="auth-step">
-            <span class="step-num">03</span>
-            <div class="step-copy">
-              <strong>Ruang Chat &amp; Media</strong>
-              <span>Multi-room, gambar, reply, polling, alias</span>
-            </div>
-          </li>
-        </ol>
-
-        <p class="auth-footnote">
-          Akses terbatas untuk anggota tim. Hubungi pengelola ruang jika lupa kata sandi halaman.
-        </p>
-      </aside>
-
-      <main class="auth-main">
-        <div class="mobile-auth-header">
-          <span class="mobile-brand">FP-NCC Chat</span>
-          <span class="mobile-stage-badge">Tahap 1/2</span>
-        </div>
-
-        <section class="auth-card" aria-labelledby="gate-title">
-          <span class="stage-chip">TAHAP 1 DARI 2</span>
-          <h2 id="gate-title">Masukkan Kata Sandi Halaman</h2>
-          <p class="auth-card-desc">
-            Halaman chat ini dilindungi kata sandi akses. Masukkan kata sandi halaman terlebih dahulu
-            sebelum masuk ke akun Anda.
-          </p>
-
-          <form id="gate-form" class="auth-form" novalidate>
-            <div class="field-group">
-              <label for="gate-password">Kata sandi halaman</label>
-              <div class="password-input-row">
-                <input
-                  type="password"
-                  id="gate-password"
-                  placeholder="Masukkan kata sandi halaman"
-                  autocomplete="current-password"
-                  required
-                />
-                <button
-                  type="button"
-                  id="toggle-gate-pw"
-                  class="pw-toggle-btn"
-                  aria-pressed="false"
-                >
-                  Tampilkan
-                </button>
-              </div>
-            </div>
-
-            <div class="auth-helper-box">
-              Sesi akses halaman berlaku selama cookie sesi aktif atau hingga Anda menekan Kunci
-              Kembali Halaman.
-            </div>
-
-            <p id="gate-error" class="field-error" role="alert" hidden></p>
-
-            <button type="submit" id="gate-submit-btn" class="primary-submit-btn">
-              Buka Halaman
-            </button>
-          </form>
-
-          <p class="auth-card-note">Dilindungi verifikasi sisi server sebelum memuat form login.</p>
-        </section>
-      </main>
-    </div>
-
-    <!-- VIEW 2: ACCOUNT LOGIN & REGISTER -->
-    <div id="auth-view" class="auth-shell" hidden>
-      <aside class="auth-rail" aria-label="Alur login akun">
-        <span class="auth-pill">FP-NCC v2</span>
-        <h1>FP-NCC Chat</h1>
-        <p class="auth-desc">
-          Gunakan akun Anda untuk menyimpan foto profil serta daftar nama khusus pengguna lain yang
-          hanya terlihat di akun Anda sendiri.
-        </p>
-
-        <p class="auth-steps-heading">ALUR AKSES</p>
-        <ol class="auth-steps">
-          <li class="auth-step">
-            <span class="step-num step-num-done">01</span>
-            <div class="step-copy">
-              <strong>Kata Sandi Halaman</strong>
-              <span>Verifikasi akses ruang privat</span>
-            </div>
-            <span class="step-badge step-badge-done">Terbuka</span>
-          </li>
-          <li class="auth-step auth-step-active">
-            <span class="step-num">02</span>
-            <div class="step-copy">
-              <strong>Login Akun</strong>
-              <span>Masuk dengan username dan kata sandi</span>
-            </div>
-            <span class="step-badge step-badge-active">Aktif</span>
-          </li>
-          <li class="auth-step">
-            <span class="step-num">03</span>
-            <div class="step-copy">
-              <strong>Ruang Chat &amp; Media</strong>
-              <span>Multi-room, gambar, reply, polling, alias</span>
-            </div>
-          </li>
-        </ol>
-
-        <div class="auth-rail-footer">
-          <button type="button" id="lock-page-btn" class="rail-secondary-btn">
-            Kunci Kembali Halaman
-          </button>
-          <p class="auth-footnote">
-            Akses terbatas untuk anggota tim. Kunci kembali halaman jika menggunakan perangkat umum.
-          </p>
-        </div>
-      </aside>
-
-      <main class="auth-main">
-        <div class="mobile-auth-header">
-          <span class="mobile-brand">FP-NCC Chat</span>
-          <span class="mobile-stage-badge mobile-stage-active">Tahap 2/2</span>
-        </div>
-
-        <section class="auth-card" aria-labelledby="auth-title">
-          <div class="unlocked-banner">Akses halaman terverifikasi | Tahap 2 dari 2</div>
-
-          <div class="auth-tabs" role="tablist" aria-label="Pilih mode masuk atau daftar">
-            <button
-              type="button"
-              id="tab-login"
-              class="auth-tab auth-tab-active"
-              role="tab"
-              aria-selected="true"
-            >
-              Masuk
-            </button>
-            <button
-              type="button"
-              id="tab-register"
-              class="auth-tab"
-              role="tab"
-              aria-selected="false"
-            >
-              Daftar Akun
-            </button>
-          </div>
-
-          <h2 id="auth-title">Masuk ke Akun Anda</h2>
-          <p id="auth-subtitle" class="auth-card-desc">
-            Gunakan username dan kata sandi akun untuk sinkronisasi foto profil serta daftar nama
-            khusus Anda.
-          </p>
-
-          <form id="auth-form" class="auth-form" novalidate>
-            <div class="field-group">
-              <label for="auth-username">Username</label>
-              <input
-                type="text"
-                id="auth-username"
-                maxlength="30"
-                placeholder="Contoh: rizky"
-                autocomplete="username"
-                required
-              />
-            </div>
-
-            <div id="auth-display-name-group" class="field-group" hidden>
-              <label for="auth-display-name">Nama tampilan default (opsional)</label>
-              <input
-                type="text"
-                id="auth-display-name"
-                maxlength="40"
-                placeholder="Contoh: Rizky Rahmadian"
-                autocomplete="name"
-              />
-            </div>
-
-            <div class="field-group">
-              <label for="auth-password">Kata sandi</label>
-              <div class="password-input-row">
-                <input
-                  type="password"
-                  id="auth-password"
-                  maxlength="128"
-                  placeholder="Minimal 6 karakter"
-                  autocomplete="current-password"
-                  required
-                />
-                <button
-                  type="button"
-                  id="toggle-auth-pw"
-                  class="pw-toggle-btn"
-                  aria-pressed="false"
-                >
-                  Tampilkan
-                </button>
-              </div>
-            </div>
-
-            <label class="checkbox-row" for="auth-remember">
-              <input type="checkbox" id="auth-remember" checked />
-              <span>Ingat sesi masuk pada perangkat ini</span>
-            </label>
-
-            <p id="auth-error" class="field-error" role="alert" hidden></p>
-
-            <button type="submit" id="auth-submit-btn" class="primary-submit-btn">
-              Masuk ke Chat
-            </button>
-
-            <button type="button" id="lock-page-mobile-btn" class="secondary-block-btn mobile-only">
-              Kunci Halaman
-            </button>
-          </form>
-
-          <hr class="card-divider" />
-          <p id="auth-switch-hint" class="auth-card-note">
-            Belum memiliki akun? Pilih tab Daftar Akun untuk membuat username, kata sandi, dan foto
-            profil.
-          </p>
-        </section>
-      </main>
-    </div>
-
-    <!-- VIEW 3: MAIN CHAT & POLLING WORKSPACE -->
-    <div id="app-view" class="app-shell" hidden>
-      <header class="app-header">
-        <div class="header-left">
-          <button
-            type="button"
-            id="menu-toggle"
-            class="menu-toggle"
-            aria-expanded="false"
-            aria-controls="sidebar"
-            aria-label="Buka daftar room dan pengguna"
-          >
-            Rooms
-          </button>
+  <!-- VIEW 1: PAGE PASSWORD GATE -->
+  <div id="gate-view" class="auth-shell" hidden>
+    <aside class="auth-rail" aria-label="Alur akses halaman">
+      <div class="auth-brand-row">
+        <img src="/logo.png" alt="Logo FP-NCC Chat" class="brand-logo" width="38" height="38" />
+        <div>
           <h1>FP-NCC Chat</h1>
+          <p class="auth-brand-sub">Ruang Kerja &amp; Diskusi Tim</p>
+        </div>
+      </div>
+
+      <p class="auth-desc">
+        Aplikasi chat multi-room dan polling real-time dengan gerbang kata sandi halaman,
+        login akun, nama kontak khusus, foto profil, kirim gambar terkompresi, dan balas pesan.
+      </p>
+
+      <p class="auth-steps-heading">Alur Akses</p>
+      <ol class="auth-steps">
+        <li class="auth-step auth-step-active">
+          <span class="step-num">01</span>
+          <div class="step-copy">
+            <strong>Kata Sandi Halaman</strong>
+            <span>Verifikasi akses ruang privat</span>
+          </div>
+          <span class="step-badge step-badge-active">Aktif</span>
+        </li>
+        <li class="auth-step">
+          <span class="step-num">02</span>
+          <div class="step-copy">
+            <strong>Login Akun</strong>
+            <span>Masuk dengan username dan kata sandi</span>
+          </div>
+        </li>
+        <li class="auth-step">
+          <span class="step-num">03</span>
+          <div class="step-copy">
+            <strong>Ruang Chat &amp; Media</strong>
+            <span>Multi-room, gambar, reply, polling, alias</span>
+          </div>
+        </li>
+      </ol>
+
+      <p class="auth-footnote">
+        Akses terbatas untuk anggota tim. Hubungi pengelola ruang jika lupa kata sandi halaman.
+      </p>
+    </aside>
+
+    <main class="auth-main">
+      <div class="mobile-auth-header">
+        <div class="mobile-brand-group">
+          <img src="/logo.png" alt="" class="brand-logo brand-logo-sm" width="30" height="30" />
+          <span class="mobile-brand">FP-NCC Chat</span>
+        </div>
+        <span class="mobile-stage-badge">Tahap 1/2</span>
+      </div>
+
+      <section class="auth-card" aria-labelledby="gate-title">
+        <span class="stage-chip">Tahap 1 dari 2</span>
+        <h2 id="gate-title">Masukkan Kata Sandi Halaman</h2>
+        <p class="auth-card-desc">
+          Halaman chat ini dilindungi kata sandi akses. Masukkan kata sandi halaman terlebih dahulu
+          sebelum masuk ke akun Anda.
+        </p>
+
+        <form id="gate-form" class="auth-form" novalidate>
+          <div class="field-group">
+            <label for="gate-password">Kata sandi halaman</label>
+            <div class="password-input-row">
+              <input type="password" id="gate-password" placeholder="Masukkan kata sandi halaman"
+                autocomplete="current-password" required />
+              <button type="button" id="toggle-gate-pw" class="pw-toggle-btn" aria-pressed="false">
+                Tampilkan
+              </button>
+            </div>
+          </div>
+
+          <div class="auth-helper-box">
+            Sesi akses halaman berlaku selama cookie sesi aktif atau hingga Anda menekan Kunci
+            Kembali Halaman.
+          </div>
+
+          <p id="gate-error" class="field-error" role="alert" hidden></p>
+
+          <button type="submit" id="gate-submit-btn" class="primary-submit-btn">
+            Buka Halaman
+          </button>
+        </form>
+
+        <p class="auth-card-note">Dilindungi verifikasi sisi server sebelum memuat form login.</p>
+      </section>
+    </main>
+  </div>
+
+  <!-- VIEW 2: ACCOUNT LOGIN & REGISTER -->
+  <div id="auth-view" class="auth-shell" hidden>
+    <aside class="auth-rail" aria-label="Alur login akun">
+      <div class="auth-brand-row">
+        <img src="/logo.png" alt="Logo FP-NCC Chat" class="brand-logo" width="38" height="38" />
+        <div>
+          <h1>FP-NCC Chat</h1>
+          <p class="auth-brand-sub">Ruang Kerja &amp; Diskusi Tim</p>
+        </div>
+      </div>
+
+      <p class="auth-desc">
+        Gunakan akun Anda untuk menyimpan foto profil serta daftar nama khusus pengguna lain yang
+        hanya terlihat di akun Anda sendiri.
+      </p>
+
+      <p class="auth-steps-heading">Alur Akses</p>
+      <ol class="auth-steps">
+        <li class="auth-step">
+          <span class="step-num step-num-done">01</span>
+          <div class="step-copy">
+            <strong>Kata Sandi Halaman</strong>
+            <span>Verifikasi akses ruang privat</span>
+          </div>
+          <span class="step-badge step-badge-done">Terbuka</span>
+        </li>
+        <li class="auth-step auth-step-active">
+          <span class="step-num">02</span>
+          <div class="step-copy">
+            <strong>Login Akun</strong>
+            <span>Masuk dengan username dan kata sandi</span>
+          </div>
+          <span class="step-badge step-badge-active">Aktif</span>
+        </li>
+        <li class="auth-step">
+          <span class="step-num">03</span>
+          <div class="step-copy">
+            <strong>Ruang Chat &amp; Media</strong>
+            <span>Multi-room, gambar, reply, polling, alias</span>
+          </div>
+        </li>
+      </ol>
+
+      <div class="auth-rail-footer">
+        <button type="button" id="lock-page-btn" class="rail-secondary-btn">
+          Kunci Kembali Halaman
+        </button>
+        <p class="auth-footnote">
+          Akses terbatas untuk anggota tim. Kunci kembali halaman jika menggunakan perangkat umum.
+        </p>
+      </div>
+    </aside>
+
+    <main class="auth-main">
+      <div class="mobile-auth-header">
+        <div class="mobile-brand-group">
+          <img src="/logo.png" alt="" class="brand-logo brand-logo-sm" width="30" height="30" />
+          <span class="mobile-brand">FP-NCC Chat</span>
+        </div>
+        <span class="mobile-stage-badge mobile-stage-active">Tahap 2/2</span>
+      </div>
+
+      <section class="auth-card" aria-labelledby="auth-title">
+        <div class="unlocked-banner">Akses halaman terverifikasi | Tahap 2 dari 2</div>
+
+        <div class="auth-tabs" role="tablist" aria-label="Pilih mode masuk atau daftar">
+          <button type="button" id="tab-login" class="auth-tab auth-tab-active" role="tab" aria-selected="true">
+            Masuk
+          </button>
+          <button type="button" id="tab-register" class="auth-tab" role="tab" aria-selected="false">
+            Daftar Akun
+          </button>
         </div>
 
-        <div class="header-right">
-          <div class="header-room-group" aria-live="polite">
-            <span id="header-room" class="header-room">#global</span>
-            <span id="header-room-members" class="header-room-members">0 anggota</span>
+        <h2 id="auth-title">Masuk ke Akun Anda</h2>
+        <p id="auth-subtitle" class="auth-card-desc">
+          Gunakan username dan kata sandi akun untuk sinkronisasi foto profil serta daftar nama
+          khusus Anda.
+        </p>
+
+        <form id="auth-form" class="auth-form" novalidate>
+          <div class="field-group">
+            <label for="auth-username">Username</label>
+            <input type="text" id="auth-username" maxlength="30" placeholder="Contoh: rizky" autocomplete="username"
+              required />
           </div>
 
-          <div id="connection-status" class="status-pill status-connecting" aria-live="polite">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span id="connection-status-text">Menyambungkan</span>
+          <div id="auth-display-name-group" class="field-group" hidden>
+            <label for="auth-display-name">Nama tampilan default (opsional)</label>
+            <input type="text" id="auth-display-name" maxlength="40" placeholder="Contoh: Rizky Rahmadian"
+              autocomplete="name" />
           </div>
 
-          <button
-            type="button"
-            id="open-profile-btn"
-            class="header-user-btn"
-            aria-label="Pengaturan profil dan foto"
-          >
-            <span id="header-avatar" class="avatar avatar-28" aria-hidden="true"></span>
-            <span id="header-username" class="header-username-text">@user</span>
+          <div class="field-group">
+            <label for="auth-password">Kata sandi</label>
+            <div class="password-input-row">
+              <input type="password" id="auth-password" maxlength="128" placeholder="Minimal 6 karakter"
+                autocomplete="current-password" required />
+              <button type="button" id="toggle-auth-pw" class="pw-toggle-btn" aria-pressed="false">
+                Tampilkan
+              </button>
+            </div>
+          </div>
+
+          <label class="checkbox-row" for="auth-remember">
+            <input type="checkbox" id="auth-remember" checked />
+            <span>Ingat sesi masuk pada perangkat ini</span>
+          </label>
+
+          <p id="auth-error" class="field-error" role="alert" hidden></p>
+
+          <button type="submit" id="auth-submit-btn" class="primary-submit-btn">
+            Masuk ke Chat
+          </button>
+
+          <button type="button" id="lock-page-mobile-btn" class="secondary-block-btn mobile-only">
+            Kunci Halaman
+          </button>
+        </form>
+
+        <hr class="card-divider" />
+        <p id="auth-switch-hint" class="auth-card-note">
+          Belum memiliki akun? Pilih tab Daftar Akun untuk membuat username, kata sandi, dan foto
+          profil.
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <!-- VIEW 3: MAIN 3-PANE CHAT & POLLING WORKSPACE -->
+  <div id="app-view" class="app-shell" hidden>
+    <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+    <!-- LEFT DARK SIDEBAR (#0F172A) -->
+    <aside id="sidebar" class="app-sidebar" aria-label="Daftar room chat">
+      <div class="sidebar-top">
+        <div class="sidebar-brand">
+          <img src="/logo.png" alt="Logo FP-NCC Chat" class="brand-logo" width="36" height="36" />
+          <div class="sidebar-brand-text">
+            <h1>FP-NCC Chat</h1>
+            <p>Ruang Kerja Tim</p>
+          </div>
+        </div>
+
+        <button type="button" id="quick-new-room-btn" class="rail-new-btn" title="Obrolan atau room baru"
+          aria-label="Buat obrolan personal atau room baru">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+            <path
+              d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Sidebar Room Search -->
+      <div class="sidebar-search-wrap">
+        <label for="sidebar-search" class="sr-only">Cari obrolan</label>
+        <svg class="sidebar-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input type="search" id="sidebar-search" class="sidebar-search-input" placeholder="Cari obrolan..."
+          autocomplete="off" />
+      </div>
+
+      <!-- Sidebar Room Filter Pills -->
+      <div id="room-filter-pills" class="filter-pills" role="group" aria-label="Filter daftar obrolan">
+        <button type="button" class="filter-pill filter-pill-active" data-filter="all" aria-pressed="true">
+          Semua
+        </button>
+        <button type="button" class="filter-pill" data-filter="dm" aria-pressed="false">
+          Personal
+        </button>
+        <button type="button" class="filter-pill" data-filter="group" aria-pressed="false">
+          Grup
+        </button>
+        <button type="button" class="filter-pill" data-filter="unread" aria-pressed="false">
+          Belum Dibaca
+        </button>
+      </div>
+
+      <!-- Scrollable Room List -->
+      <nav class="sidebar-rooms-nav scroll-dark" aria-label="Ruang obrolan">
+        <ul id="rooms" class="room-list"></ul>
+        <p id="rooms-empty" class="sidebar-empty" hidden>Tidak ada room yang cocok.</p>
+      </nav>
+
+      <!-- Bottom User Profile Bar -->
+      <div class="sidebar-profile-bar">
+        <div class="sidebar-profile-identity">
+          <div class="avatar-status-wrap">
+            <span id="sidebar-user-avatar" class="avatar avatar-36" aria-hidden="true"></span>
+            <span id="sidebar-online-dot" class="avatar-presence-dot" aria-hidden="true"></span>
+          </div>
+          <div class="sidebar-profile-text">
+            <strong id="sidebar-user-name" class="sidebar-profile-name">Pengguna</strong>
+            <span class="sidebar-profile-status">
+              <span id="sidebar-status-mini-dot" class="sidebar-mini-dot" aria-hidden="true"></span>
+              <span id="sidebar-user-handle" class="sidebar-profile-handle">@user</span>
+            </span>
+          </div>
+        </div>
+        <button type="button" id="open-profile-btn" class="rail-ghost-btn" title="Pengaturan profil &amp; foto"
+          aria-label="Pengaturan profil dan foto">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path
+              d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- CENTER MAIN CHAT WORKSPACE (#F8FAFC) -->
+    <main class="app-main">
+      <!-- Sticky White Chat Header -->
+      <header class="chat-header">
+        <div class="chat-header-left">
+          <button type="button" id="menu-toggle" class="header-menu-btn" title="Buka daftar room" aria-expanded="false"
+            aria-controls="sidebar" aria-label="Buka daftar room">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" x2="20" y1="12" y2="12" />
+              <line x1="4" x2="20" y1="6" y2="6" />
+              <line x1="4" x2="20" y1="18" y2="18" />
+            </svg>
+          </button>
+
+          <div class="avatar-status-wrap" aria-hidden="true">
+            <div id="header-room-avatar" class="chat-header-room-badge">#</div>
+            <span id="header-online-dot" class="header-presence-dot"></span>
+          </div>
+
+          <div class="chat-header-title-wrap" aria-live="polite">
+            <h2 id="header-room" class="header-room">#global</h2>
+            <p id="connection-status" class="header-status-line status-connecting">
+              <span id="connection-status-text">Menyambungkan</span>
+              <span aria-hidden="true">&middot;</span>
+              <span id="header-room-members">0 anggota</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="chat-header-actions">
+          <button type="button" id="toggle-chat-search-btn" class="header-icon-btn" title="Cari dalam obrolan"
+            aria-label="Cari pesan dalam room" aria-expanded="false" aria-controls="in-chat-search-bar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+          </button>
+
+          <button type="button" id="toggle-info-btn" class="header-icon-btn header-info-btn" title="Info Room"
+            aria-label="Buka panel info room dan pengguna online" aria-expanded="true" aria-controls="right-info-panel">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="18" height="18" x="3" y="3" rx="2" />
+              <path d="M15 3v18" />
+            </svg>
           </button>
         </div>
       </header>
 
-      <aside id="sidebar" class="app-sidebar" aria-label="Daftar room dan pengguna">
-        <div class="sidebar-header">
-          <h2>Rooms</h2>
-          <button
-            type="button"
-            id="close-sidebar-btn"
-            class="close-sidebar-btn"
-            aria-label="Tutup panel room dan pengguna"
-          >
-            &times;
-          </button>
-        </div>
-        <ul id="rooms"></ul>
+      <!-- Collapsible In-Chat Search Bar -->
+      <div id="in-chat-search-bar" class="in-chat-search-bar" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <label for="in-chat-search-input" class="sr-only">Cari pesan dalam room aktif</label>
+        <input type="search" id="in-chat-search-input" class="in-chat-search-input"
+          placeholder="Cari pesan atau pengirim di room ini..." autocomplete="off" />
+        <span id="in-chat-search-count" class="in-chat-search-count" aria-live="polite" hidden></span>
+        <button type="button" id="close-chat-search-btn" class="in-chat-search-close">
+          Tutup
+        </button>
+      </div>
 
-        <form id="room-form" novalidate>
-          <label for="room-name" class="sr-only">Nama room baru</label>
-          <input
-            type="text"
-            id="room-name"
-            maxlength="32"
-            placeholder="Nama room baru"
-            autocomplete="off"
-            required
-          />
-          <button type="submit" id="crt-room-btn" aria-label="Buat room baru">+</button>
-        </form>
-        <p id="room-error" class="sidebar-error" role="alert" hidden></p>
+      <!-- Connection Banner -->
+      <div id="connection-banner" class="connection-banner" role="alert" hidden>
+        <span id="connection-banner-text"></span>
+        <button type="button" id="reconnect-btn" class="banner-action-btn" hidden>
+          Sambungkan Ulang
+        </button>
+      </div>
 
-        <h2>Users online (<span id="user-count">0</span>)</h2>
-        <ul id="users"></ul>
+      <!-- Pinned Room Poll -->
+      <section id="pinned-poll" class="pinned-poll-section" aria-label="Polling aktif" aria-live="polite" hidden>
+      </section>
 
-        <div class="sidebar-footer">
-          <button type="button" id="sidebar-profile-btn" class="rail-secondary-btn mobile-only">
-            Profil &amp; Foto
-          </button>
-          <button type="button" id="manage-aliases-btn" class="rail-secondary-btn">
-            Kelola Nama Khusus (<span id="alias-count">0</span>)
-          </button>
-        </div>
-      </aside>
+      <!-- Messages Stream -->
+      <div class="conversation-wrap">
+        <div id="conversation" class="conversation-feed scroll-light" role="log" aria-live="polite"
+          aria-label="Riwayat percakapan"></div>
+        <button type="button" id="jump-latest-btn" class="jump-latest-btn" hidden>
+          Ke pesan terbaru
+        </button>
+      </div>
 
-      <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+      <!-- Typing Indicator -->
+      <div id="typing-indicator" class="typing-indicator" aria-live="polite" hidden></div>
 
-      <main class="app-main">
-        <div id="connection-banner" class="connection-banner" role="alert" hidden>
-          <span id="connection-banner-text"></span>
-          <button type="button" id="reconnect-btn" class="banner-action-btn" hidden>
-            Sambungkan Ulang
-          </button>
-        </div>
-
-        <div id="action-toast" class="action-toast" role="alert" aria-live="assertive" hidden>
-          <span id="action-toast-text"></span>
-          <button
-            type="button"
-            id="dismiss-toast-btn"
-            class="toast-close-btn"
-            aria-label="Tutup pemberitahuan"
-          >
-            &times;
-          </button>
-        </div>
-
-        <section id="pinned-poll" aria-label="Polling aktif" aria-live="polite" hidden></section>
-
-        <div class="conversation-wrap">
-          <div id="conversation" role="log" aria-live="polite" aria-label="Riwayat percakapan"></div>
-          <button type="button" id="jump-latest-btn" class="jump-latest-btn" hidden>
-            Ke pesan terbaru
-          </button>
-        </div>
-
-        <div id="typing-indicator" class="typing-indicator" aria-live="polite" hidden></div>
-
-        <div id="reply-bar" class="reply-bar" hidden>
-          <div class="reply-bar-content">
-            <span id="reply-bar-author" class="reply-bar-author"></span>
-            <span id="reply-bar-preview" class="reply-bar-preview"></span>
-          </div>
-          <button
-            type="button"
-            id="cancel-reply-btn"
-            class="reply-cancel-btn"
-            aria-label="Batalkan balasan"
-          >
-            &times;
-          </button>
-        </div>
-
-        <form id="form" class="composer-form">
-          <div class="attach-wrap">
-            <button
-              type="button"
-              id="attach-btn"
-              class="composer-icon-btn attach-btn"
-              aria-label="Lampiran: gambar atau polling"
-              aria-haspopup="menu"
-              aria-expanded="false"
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path
-                  d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"
-                />
+      <!-- White Composer Footer -->
+      <footer class="composer-footer">
+        <div class="composer-inner">
+          <div id="reply-bar" class="reply-bar" hidden>
+            <div class="reply-bar-content">
+              <span id="reply-bar-author" class="reply-bar-author"></span>
+              <span id="reply-bar-preview" class="reply-bar-preview"></span>
+            </div>
+            <button type="button" id="cancel-reply-btn" class="reply-cancel-btn" aria-label="Batalkan balasan">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
               </svg>
             </button>
-
-            <div id="attach-menu" class="attach-menu" role="menu" hidden>
-              <button type="button" id="menu-send-image" class="attach-menu-item" role="menuitem">
-                <span class="attach-item-icon" aria-hidden="true">
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <rect x="3" y="4" width="18" height="16" rx="2" />
-                    <circle cx="8.5" cy="9.5" r="1.5" />
-                    <path d="M21 16l-5-5-4 4-3-3-6 6" />
-                  </svg>
-                </span>
-                <span class="attach-item-text">
-                  <strong>Kirim Gambar</strong>
-                  <small>JPG, PNG, WebP | Auto-kompresi &gt; 500 KB</small>
-                </span>
-              </button>
-
-              <button type="button" id="menu-create-poll" class="attach-menu-item" role="menuitem">
-                <span class="attach-item-icon attach-item-icon-poll" aria-hidden="true">
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.2"
-                    stroke-linecap="round"
-                  >
-                    <path d="M4 6h12M4 12h16M4 18h8" />
-                  </svg>
-                </span>
-                <span class="attach-item-text">
-                  <strong>Buat Polling</strong>
-                  <small>Buat voting cepat di room aktif</small>
-                </span>
-              </button>
-            </div>
           </div>
 
-          <input
-            type="file"
-            id="image-file-input"
-            accept="image/jpeg,image/png,image/webp"
-            hidden
-          />
-
-          <div class="composer-input-wrap">
-            <label for="data" class="sr-only">Tulis pesan</label>
-            <input
-              type="text"
-              id="data"
-              maxlength="1000"
-              placeholder="Tulis pesan untuk #global..."
-              autocomplete="off"
-            />
-            <span id="char-counter" class="char-counter" aria-live="polite" hidden>0/1000</span>
-          </div>
-
-          <button
-            type="submit"
-            id="send"
-            class="composer-icon-btn send-btn"
-            aria-label="Kirim pesan"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M2 3l20 9-20 9 3.5-9L2 3z" />
-            </svg>
-          </button>
-        </form>
-
-        <!-- MODAL 1: CUSTOM PRIVATE ALIAS -->
-        <div
-          id="alias-modal"
-          class="modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="alias-modal-title"
-          hidden
-        >
-          <div class="modal-content modal-wide">
-            <div class="modal-header">
-              <h2 id="alias-modal-title">Atur Nama Khusus Pengguna</h2>
-              <button
-                type="button"
-                id="close-alias-modal"
-                class="close"
-                aria-label="Tutup dialog nama khusus"
-              >
-                &times;
+          <form id="form" class="composer-form">
+            <div class="attach-wrap">
+              <button type="button" id="attach-btn" class="composer-icon-btn attach-btn"
+                title="Lampiran: gambar atau polling" aria-label="Lampiran: gambar atau polling" aria-haspopup="menu"
+                aria-expanded="false">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path
+                    d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                </svg>
               </button>
-            </div>
 
-            <div class="privacy-notice">
-              Nama khusus hanya terlihat di akun Anda (<span id="alias-owner-handle">@anda</span>)
-              dan tidak mengubah username asli pengguna lain.
-            </div>
-
-            <div id="alias-target-card" class="alias-target-card" hidden>
-              <span id="alias-target-avatar" class="avatar avatar-48" aria-hidden="true"></span>
-              <div class="alias-target-meta">
-                <strong id="alias-target-username">@pengguna</strong>
-                <span id="alias-target-display"></span>
-              </div>
-            </div>
-
-            <form id="alias-form" class="poll-form" novalidate>
-              <div id="alias-select-group" class="field-group" hidden>
-                <label for="alias-target-input">Username target pengguna lain</label>
-                <input
-                  type="text"
-                  id="alias-target-input"
-                  maxlength="30"
-                  placeholder="Contoh: budi_santoso"
-                />
-              </div>
-
-              <div class="field-group">
-                <label for="alias-input">Nama khusus (hanya di akun Anda)</label>
-                <input
-                  type="text"
-                  id="alias-input"
-                  maxlength="40"
-                  placeholder="Contoh: Budi (Ketua Tim)"
-                />
-              </div>
-
-              <div class="alias-preview-wrap">
-                <span class="preview-caption">Pratinjau tampilan pesan di layar Anda</span>
-                <div class="alias-preview-box">
-                  <span id="alias-preview-avatar" class="avatar avatar-36" aria-hidden="true"></span>
-                  <div class="alias-preview-bubble">
-                    <div class="message-meta">
-                      <span class="message-author-group">
-                        <span id="alias-preview-name" class="message-author">Nama</span>
-                        <span id="alias-preview-handle" class="message-handle">@user</span>
-                      </span>
-                      <time class="message-time">07:12</time>
-                    </div>
-                    <p class="message-body">Halo semua, diagram alur sudah siap dicek.</p>
-                  </div>
-                </div>
-              </div>
-
-              <p id="alias-error" class="field-error" role="alert" hidden></p>
-
-              <div class="saved-aliases-section">
-                <h3>Daftar nama khusus tersimpan (<span id="saved-aliases-count">0</span>)</h3>
-                <ul id="saved-aliases-list" class="saved-aliases-list"></ul>
-              </div>
-
-              <div class="modal-actions-split">
-                <button type="button" id="reset-alias-btn" class="secondary-btn">
-                  Reset ke Asli
-                </button>
-                <button type="submit" id="save-alias-btn" class="primary-btn">
-                  Simpan Nama Khusus
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-
-        <!-- MODAL 2: PROFILE & PHOTO SETTINGS -->
-        <div
-          id="profile-modal"
-          class="modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="profile-modal-title"
-          hidden
-        >
-          <div class="modal-content modal-wide">
-            <div class="modal-header">
-              <h2 id="profile-modal-title">Pengaturan Profil &amp; Foto</h2>
-              <button
-                type="button"
-                id="close-profile-modal"
-                class="close"
-                aria-label="Tutup dialog profil"
-              >
-                &times;
-              </button>
-            </div>
-
-            <div class="profile-photo-card">
-              <span id="profile-avatar-preview" class="avatar avatar-96" aria-hidden="true"></span>
-              <div class="profile-photo-controls">
-                <strong>Foto Profil Akun</strong>
-                <p>
-                  Unggah JPG, PNG, atau WebP (maks. 2 MB). Foto otomatis dipotong persegi 1:1. Tanpa
-                  foto, avatar inisial digunakan.
-                </p>
-                <div class="profile-photo-buttons">
-                  <button type="button" id="upload-avatar-btn" class="primary-btn">
-                    Unggah Foto
-                  </button>
-                  <button type="button" id="remove-avatar-btn" class="danger-outline-btn">
-                    Hapus Foto
-                  </button>
-                </div>
-              </div>
-              <input
-                type="file"
-                id="avatar-file-input"
-                accept="image/jpeg,image/png,image/webp"
-                hidden
-              />
-            </div>
-
-            <div class="field-group">
-              <span class="swatch-label">Warna avatar inisial (jika tidak memakai foto)</span>
-              <div class="swatch-row" role="radiogroup" aria-label="Pilih warna avatar inisial">
-                <button
-                  type="button"
-                  class="avatar-swatch"
-                  data-color="#3730A3"
-                  style="background-color: #3730A3"
-                  aria-label="Warna Indigo"
-                  aria-checked="false"
-                  role="radio"
-                ></button>
-                <button
-                  type="button"
-                  class="avatar-swatch"
-                  data-color="#0F766E"
-                  style="background-color: #0F766E"
-                  aria-label="Warna Teal"
-                  aria-checked="false"
-                  role="radio"
-                ></button>
-                <button
-                  type="button"
-                  class="avatar-swatch"
-                  data-color="#15803D"
-                  style="background-color: #15803D"
-                  aria-label="Warna Emerald"
-                  aria-checked="false"
-                  role="radio"
-                ></button>
-                <button
-                  type="button"
-                  class="avatar-swatch"
-                  data-color="#92400E"
-                  style="background-color: #92400E"
-                  aria-label="Warna Amber"
-                  aria-checked="false"
-                  role="radio"
-                ></button>
-                <button
-                  type="button"
-                  class="avatar-swatch"
-                  data-color="#334155"
-                  style="background-color: #334155"
-                  aria-label="Warna Slate"
-                  aria-checked="false"
-                  role="radio"
-                ></button>
-              </div>
-            </div>
-
-            <form id="profile-form" class="poll-form" novalidate>
-              <div class="field-group">
-                <label for="profile-username">Username akun (tetap)</label>
-                <input type="text" id="profile-username" readonly />
-              </div>
-
-              <div class="field-group">
-                <label for="profile-display-name">Nama tampilan default</label>
-                <input
-                  type="text"
-                  id="profile-display-name"
-                  maxlength="40"
-                  placeholder="Contoh: Rizky Rahmadian"
-                  required
-                />
-              </div>
-
-              <div class="field-group">
-                <label for="profile-new-password">Ubah kata sandi akun (opsional)</label>
-                <div class="password-input-row">
-                  <input
-                    type="password"
-                    id="profile-new-password"
-                    maxlength="128"
-                    placeholder="Biarkan kosong jika tidak mengubah"
-                    autocomplete="new-password"
-                  />
-                  <button
-                    type="button"
-                    id="toggle-profile-pw"
-                    class="pw-toggle-btn"
-                    aria-pressed="false"
-                  >
-                    Tampilkan
-                  </button>
-                </div>
-              </div>
-
-              <p id="profile-error" class="field-error" role="alert" hidden></p>
-
-              <div class="modal-actions-split">
-                <button type="button" id="logout-btn" class="danger-outline-btn">
-                  Keluar Akun
-                </button>
-                <div class="modal-actions-right">
-                  <button type="button" id="cancel-profile-btn" class="secondary-btn">Batal</button>
-                  <button type="submit" id="save-profile-btn" class="primary-btn">
-                    Simpan Perubahan
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-
-        <!-- MODAL 3: IMAGE UPLOAD & AUTO-COMPRESSION PREVIEW -->
-        <div
-          id="image-modal"
-          class="modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="image-modal-title"
-          hidden
-        >
-          <div class="modal-content modal-wide">
-            <div class="modal-header">
-              <h2 id="image-modal-title">Kirim Gambar ke Room</h2>
-              <button
-                type="button"
-                id="close-image-modal"
-                class="close"
-                aria-label="Tutup pratinjau gambar"
-              >
-                &times;
-              </button>
-            </div>
-
-            <div class="image-preview-frame">
-              <img
-                id="image-preview-img"
-                src=""
-                alt="Pratinjau gambar yang akan dikirim"
-                width="1280"
-                height="720"
-              />
-            </div>
-
-            <div id="image-compression-banner" class="compression-banner"></div>
-
-            <div class="compression-stats-grid">
-              <div class="stat-box">
-                <span class="stat-box-label">FILE ASLI</span>
-                <strong id="image-orig-meta">-</strong>
-              </div>
-              <div class="stat-box stat-box-accent">
-                <span class="stat-box-label">SIAP DIKIRIM</span>
-                <strong id="image-comp-meta">-</strong>
-              </div>
-            </div>
-
-            <form id="image-send-form" class="poll-form" novalidate>
-              <div class="field-group">
-                <label for="image-caption-input">Keterangan gambar (opsional)</label>
-                <input
-                  type="text"
-                  id="image-caption-input"
-                  maxlength="1000"
-                  placeholder="Contoh: Diagram alur WebSocket dan kompresi gambar"
-                />
-              </div>
-
-              <p id="image-upload-error" class="field-error" role="alert" hidden></p>
-
-              <div class="modal-actions-split">
-                <button type="button" id="change-image-btn" class="secondary-btn">
-                  Ganti Gambar
-                </button>
-                <div class="modal-actions-right">
-                  <button type="button" id="cancel-image-btn" class="secondary-btn">Batal</button>
-                  <button type="submit" id="confirm-send-image-btn" class="primary-btn icon-btn-inline">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M2 3l20 9-20 9 3.5-9L2 3z" />
+              <div id="attach-menu" class="attach-menu" role="menu" hidden>
+                <button type="button" id="menu-send-image" class="attach-menu-item" role="menuitem">
+                  <span class="attach-item-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+                      <circle cx="9" cy="9" r="2" />
+                      <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
                     </svg>
-                    <span>Kirim Gambar</span>
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
+                  </span>
+                  <span class="attach-item-text">
+                    <strong>Kirim Gambar</strong>
+                    <small>JPG, PNG, WebP | Auto-kompresi &gt; 500 KB</small>
+                  </span>
+                </button>
 
-        <!-- MODAL 4: CREATE POLL -->
-        <div
-          id="poll-section"
-          class="modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="poll-modal-title"
-          hidden
-        >
-          <div class="modal-content modal-wide">
-            <div class="modal-header">
-              <h2 id="poll-modal-title">Buat Polling Baru</h2>
-              <button
-                type="button"
-                id="close-poll-modal"
-                class="close"
-                aria-label="Tutup dialog buat polling"
-              >
-                &times;
-              </button>
-            </div>
-            <form id="poll-form" class="poll-form" novalidate>
-              <div class="field-group">
-                <label for="poll-question">Pertanyaan polling</label>
-                <input
-                  type="text"
-                  id="poll-question"
-                  maxlength="200"
-                  placeholder="Contoh: Makan siang di mana?"
-                  required
-                />
-              </div>
-              <div class="field-group">
-                <label for="poll-options">Opsi pilihan (2 sampai 8 opsi unik, pisahkan dengan koma)</label>
-                <input
-                  type="text"
-                  id="poll-options"
-                  placeholder="Contoh: Soto, Bakso, Nasi Goreng"
-                  required
-                />
-              </div>
-
-              <div id="poll-preview-wrap" class="poll-preview-wrap" hidden>
-                <span class="preview-caption">Pratinjau opsi unik terdeteksi</span>
-                <div id="poll-options-preview" class="poll-options-preview"></div>
-              </div>
-
-              <div class="auth-helper-box">
-                Pembuat polling dapat menutup polling kapan saja. Peserta bisa mengganti pilihan
-                suara selama status masih terbuka.
-              </div>
-
-              <p id="poll-error" class="field-error" role="alert" hidden></p>
-
-              <div class="modal-actions-right">
-                <button type="button" id="cancel-poll-btn" class="secondary-btn">Batal</button>
-                <button type="submit" id="create-poll-btn" class="primary-btn">
-                  Terbitkan Polling
+                <button type="button" id="menu-create-poll" class="attach-menu-item" role="menuitem">
+                  <span class="attach-item-icon attach-item-icon-poll" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="18" x2="18" y1="20" y2="10" />
+                      <line x1="12" x2="12" y1="20" y2="4" />
+                      <line x1="6" x2="6" y1="20" y2="14" />
+                    </svg>
+                  </span>
+                  <span class="attach-item-text">
+                    <strong>Buat Polling</strong>
+                    <small>Buat voting cepat di room aktif</small>
+                  </span>
                 </button>
               </div>
-            </form>
-          </div>
+            </div>
+
+            <input type="file" id="image-file-input" accept="image/jpeg,image/png,image/webp" hidden />
+
+            <div class="composer-input-wrap">
+              <label for="data" class="sr-only">Tulis pesan</label>
+              <input type="text" id="data" maxlength="1000" placeholder="Tulis pesan untuk #global..."
+                autocomplete="off" />
+              <span id="char-counter" class="char-counter" aria-live="polite" hidden>0/1000</span>
+            </div>
+
+            <button type="submit" id="send" class="composer-icon-btn send-btn" title="Kirim pesan"
+              aria-label="Kirim pesan">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path
+                  d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z" />
+                <path d="M6 12h16" />
+              </svg>
+            </button>
+          </form>
+        </div>
+      </footer>
+    </main>
+
+    <!-- RIGHT COLLAPSIBLE INFO PANEL (#FFFFFF) -->
+    <aside id="right-info-panel" class="right-info-panel" aria-label="Info room dan pengguna online">
+      <div class="info-panel-header">
+        <h2>Info Room</h2>
+        <button type="button" id="close-info-panel-btn" class="header-icon-btn" title="Tutup panel"
+          aria-label="Tutup panel info">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="info-panel-body scroll-light">
+        <!-- Room Summary -->
+        <div class="info-room-summary">
+          <div id="info-room-emblem" class="info-room-emblem" aria-hidden="true">#</div>
+          <h3 id="info-room-name" class="info-room-name">#global</h3>
+          <p id="info-room-meta" class="info-room-meta">0 anggota di room ini</p>
+          <span class="info-room-badge">
+            <span class="info-badge-dot" aria-hidden="true"></span>
+            <span id="info-room-badge">Room Aktif</span>
+          </span>
         </div>
 
-        <!-- MODAL 5: IMAGE LIGHTBOX VIEWER -->
-        <div
-          id="lightbox-modal"
-          class="modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="lightbox-caption"
-          hidden
-        >
-          <div class="modal-content lightbox-content">
-            <div class="modal-header">
-              <h2 id="lightbox-caption">Lampiran Gambar</h2>
-              <button
-                type="button"
-                id="close-lightbox-modal"
-                class="close"
-                aria-label="Tutup penampil gambar"
-              >
-                &times;
-              </button>
-            </div>
-            <img id="lightbox-img" src="" alt="Tampilan penuh gambar" width="1280" height="720" />
-          </div>
+        <!-- Quick Real Actions -->
+        <div class="info-quick-actions">
+          <button type="button" id="info-search-btn" class="info-quick-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <span>Cari</span>
+          </button>
+          <button type="button" id="info-poll-btn" class="info-quick-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" x2="18" y1="20" y2="10" />
+              <line x1="12" x2="12" y1="20" y2="4" />
+              <line x1="6" x2="6" y1="20" y2="14" />
+            </svg>
+            <span>Polling</span>
+          </button>
+          <button type="button" id="manage-aliases-btn" class="info-quick-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M19 8v6" />
+              <path d="M22 11h-6" />
+            </svg>
+            <span>Alias (<span id="alias-count">0</span>)</span>
+          </button>
         </div>
-      </main>
+
+        <!-- Online Users List -->
+        <section class="info-section" aria-labelledby="info-users-heading">
+          <div class="info-section-head">
+            <h3 id="info-users-heading">Pengguna Online</h3>
+            <span class="info-section-count"><span id="user-count">0</span> online</span>
+          </div>
+          <ul id="users" class="info-users-list"></ul>
+        </section>
+
+        <!-- Shared Images in Active Room -->
+        <section class="info-section" aria-labelledby="info-media-heading">
+          <div class="info-section-head">
+            <h3 id="info-media-heading">Gambar di Room Ini</h3>
+            <span id="info-media-count" class="info-section-count">0 gambar</span>
+          </div>
+          <div id="info-media-list" class="info-media-list"></div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Floating Dark Toast Notification -->
+    <div id="action-toast" class="action-toast" role="alert" aria-live="assertive" hidden>
+      <span class="toast-dot" aria-hidden="true"></span>
+      <span id="action-toast-text"></span>
+      <button type="button" id="dismiss-toast-btn" class="toast-close-btn" aria-label="Tutup pemberitahuan">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </svg>
+      </button>
     </div>
 
-    <template id="message">
-      <article class="message-item">
-        <span class="avatar avatar-36 message-avatar" aria-hidden="true"></span>
-        <div class="message-bubble">
-          <div class="message-meta">
-            <span class="message-author-group">
-              <span class="message-author"></span>
-              <span class="message-handle" hidden></span>
-            </span>
-            <span class="message-meta-right">
-              <time class="message-time"></time>
-              <button type="button" class="message-reply-btn">Balas</button>
-            </span>
-          </div>
-          <button type="button" class="msg-reply-quote" hidden>
-            <span class="msg-reply-author"></span>
-            <span class="msg-reply-preview"></span>
+    <!-- MODAL 1: CUSTOM PRIVATE ALIAS -->
+    <div id="alias-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="alias-modal-title" hidden>
+      <div class="modal-content modal-wide">
+        <div class="modal-header">
+          <h2 id="alias-modal-title">Atur Nama Khusus Pengguna</h2>
+          <button type="button" id="close-alias-modal" class="close" aria-label="Tutup dialog nama khusus">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
           </button>
-          <div class="msg-image-wrap" hidden>
-            <button type="button" class="msg-image-btn" aria-label="Perbesar gambar">
-              <img class="msg-image" src="" alt="" width="640" height="360" />
-            </button>
-            <small class="msg-image-meta"></small>
-          </div>
-          <p class="message-body"></p>
         </div>
-      </article>
-    </template>
-  </body>
+
+        <div class="privacy-notice">
+          Nama khusus hanya terlihat di akun Anda (<span id="alias-owner-handle">@anda</span>)
+          dan tidak mengubah username asli pengguna lain.
+        </div>
+
+        <div id="alias-target-card" class="alias-target-card" hidden>
+          <span id="alias-target-avatar" class="avatar avatar-48" aria-hidden="true"></span>
+          <div class="alias-target-meta">
+            <strong id="alias-target-username">@pengguna</strong>
+            <span id="alias-target-display"></span>
+          </div>
+        </div>
+
+        <form id="alias-form" class="poll-form" novalidate>
+          <div id="alias-select-group" class="field-group" hidden>
+            <label for="alias-target-input">Username target pengguna lain</label>
+            <input type="text" id="alias-target-input" maxlength="30" placeholder="Contoh: budi_santoso" />
+          </div>
+
+          <div class="field-group">
+            <label for="alias-input">Nama khusus (hanya di akun Anda)</label>
+            <input type="text" id="alias-input" maxlength="40" placeholder="Contoh: Budi (Ketua Tim)" />
+          </div>
+
+          <div class="alias-preview-wrap">
+            <span class="preview-caption">Pratinjau tampilan pesan di layar Anda</span>
+            <div class="alias-preview-box">
+              <span id="alias-preview-avatar" class="avatar avatar-32" aria-hidden="true"></span>
+              <div class="alias-preview-bubble">
+                <div class="message-header-row">
+                  <span id="alias-preview-name" class="message-author">Nama</span>
+                  <span id="alias-preview-handle" class="message-handle">@user</span>
+                </div>
+                <p class="message-body">Halo semua, diagram alur sudah siap dicek.</p>
+                <div class="message-footer-row">
+                  <time class="message-time">07:12</time>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p id="alias-error" class="field-error" role="alert" hidden></p>
+
+          <div class="saved-aliases-section">
+            <h3>Daftar nama khusus tersimpan (<span id="saved-aliases-count">0</span>)</h3>
+            <ul id="saved-aliases-list" class="saved-aliases-list"></ul>
+          </div>
+
+          <div class="modal-actions-split">
+            <button type="button" id="reset-alias-btn" class="secondary-btn">
+              Reset ke Asli
+            </button>
+            <button type="submit" id="save-alias-btn" class="primary-btn">
+              Simpan Nama Khusus
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL 2: PROFILE & PHOTO SETTINGS -->
+    <div id="profile-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" hidden>
+      <div class="modal-content modal-wide">
+        <div class="modal-header">
+          <h2 id="profile-modal-title">Pengaturan Profil &amp; Foto</h2>
+          <button type="button" id="close-profile-modal" class="close" aria-label="Tutup dialog profil">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="profile-photo-card">
+          <span id="profile-avatar-preview" class="avatar avatar-96" aria-hidden="true"></span>
+          <div class="profile-photo-controls">
+            <strong>Foto Profil Akun</strong>
+            <p>
+              Unggah JPG, PNG, atau WebP (maks. 2 MB). Foto otomatis dipotong persegi 1:1. Tanpa
+              foto, avatar inisial digunakan.
+            </p>
+            <div class="profile-photo-buttons">
+              <button type="button" id="upload-avatar-btn" class="primary-btn">
+                Unggah Foto
+              </button>
+              <button type="button" id="remove-avatar-btn" class="danger-outline-btn">
+                Hapus Foto
+              </button>
+            </div>
+          </div>
+          <input type="file" id="avatar-file-input" accept="image/jpeg,image/png,image/webp" hidden />
+        </div>
+
+        <div class="field-group">
+          <span class="swatch-label">Warna avatar inisial (jika tidak memakai foto)</span>
+          <div class="swatch-row" role="radiogroup" aria-label="Pilih warna avatar inisial">
+            <button type="button" class="avatar-swatch" data-color="#3730A3" style="background-color: #3730A3"
+              aria-label="Warna Indigo" aria-checked="false" role="radio"></button>
+            <button type="button" class="avatar-swatch" data-color="#0F766E" style="background-color: #0F766E"
+              aria-label="Warna Teal" aria-checked="false" role="radio"></button>
+            <button type="button" class="avatar-swatch" data-color="#15803D" style="background-color: #15803D"
+              aria-label="Warna Emerald" aria-checked="false" role="radio"></button>
+            <button type="button" class="avatar-swatch" data-color="#92400E" style="background-color: #92400E"
+              aria-label="Warna Amber" aria-checked="false" role="radio"></button>
+            <button type="button" class="avatar-swatch" data-color="#334155" style="background-color: #334155"
+              aria-label="Warna Slate" aria-checked="false" role="radio"></button>
+          </div>
+        </div>
+
+        <form id="profile-form" class="poll-form" novalidate>
+          <div class="field-group">
+            <label for="profile-username">Username akun (tetap)</label>
+            <input type="text" id="profile-username" readonly />
+          </div>
+
+          <div class="field-group">
+            <label for="profile-display-name">Nama tampilan default</label>
+            <input type="text" id="profile-display-name" maxlength="40" placeholder="Contoh: Rizky Rahmadian"
+              required />
+          </div>
+
+          <div class="field-group">
+            <label for="profile-new-password">Ubah kata sandi akun (opsional)</label>
+            <div class="password-input-row">
+              <input type="password" id="profile-new-password" maxlength="128"
+                placeholder="Biarkan kosong jika tidak mengubah" autocomplete="new-password" />
+              <button type="button" id="toggle-profile-pw" class="pw-toggle-btn" aria-pressed="false">
+                Tampilkan
+              </button>
+            </div>
+          </div>
+
+          <p id="profile-error" class="field-error" role="alert" hidden></p>
+
+          <div class="modal-actions-split">
+            <button type="button" id="logout-btn" class="danger-outline-btn">
+              Keluar Akun
+            </button>
+            <div class="modal-actions-right">
+              <button type="button" id="cancel-profile-btn" class="secondary-btn">Batal</button>
+              <button type="submit" id="save-profile-btn" class="primary-btn">
+                Simpan Perubahan
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL 3: IMAGE UPLOAD & AUTO-COMPRESSION PREVIEW -->
+    <div id="image-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="image-modal-title" hidden>
+      <div class="modal-content modal-wide">
+        <div class="modal-header">
+          <h2 id="image-modal-title">Kirim Gambar ke Room</h2>
+          <button type="button" id="close-image-modal" class="close" aria-label="Tutup pratinjau gambar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="image-preview-frame">
+          <img id="image-preview-img" src="" alt="Pratinjau gambar yang akan dikirim" width="1280" height="720" />
+        </div>
+
+        <div id="image-compression-banner" class="compression-banner"></div>
+
+        <div class="compression-stats-grid">
+          <div class="stat-box">
+            <span class="stat-box-label">File Asli</span>
+            <strong id="image-orig-meta">-</strong>
+          </div>
+          <div class="stat-box stat-box-accent">
+            <span class="stat-box-label">Siap Dikirim</span>
+            <strong id="image-comp-meta">-</strong>
+          </div>
+        </div>
+
+        <form id="image-send-form" class="poll-form" novalidate>
+          <div class="field-group">
+            <label for="image-caption-input">Keterangan gambar (opsional)</label>
+            <input type="text" id="image-caption-input" maxlength="1000"
+              placeholder="Contoh: Diagram alur WebSocket dan kompresi gambar" />
+          </div>
+
+          <p id="image-upload-error" class="field-error" role="alert" hidden></p>
+
+          <div class="modal-actions-split">
+            <button type="button" id="change-image-btn" class="secondary-btn">
+              Ganti Gambar
+            </button>
+            <div class="modal-actions-right">
+              <button type="button" id="cancel-image-btn" class="secondary-btn">Batal</button>
+              <button type="submit" id="confirm-send-image-btn" class="primary-btn icon-btn-inline">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path
+                    d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z" />
+                  <path d="M6 12h16" />
+                </svg>
+                <span>Kirim Gambar</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL 4: CREATE POLL -->
+    <div id="poll-section" class="modal" role="dialog" aria-modal="true" aria-labelledby="poll-modal-title" hidden>
+      <div class="modal-content poll-modal-content">
+        <div class="modal-header poll-modal-header">
+          <button type="button" id="close-poll-modal" class="close" aria-label="Tutup dialog buat polling">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+          <h2 id="poll-modal-title">Buat Polling</h2>
+        </div>
+
+        <form id="poll-form" class="poll-form poll-creator-form" novalidate>
+          <div class="poll-section-block">
+            <label for="poll-question" class="poll-section-label">Pertanyaan</label>
+            <div class="poll-underline-row">
+              <input type="text" id="poll-question" class="poll-underline-input" maxlength="200"
+                placeholder="Tulis pertanyaan..." autocomplete="off" required />
+            </div>
+          </div>
+
+          <div class="poll-section-block">
+            <div class="poll-section-head">
+              <span class="poll-section-label">Opsi Pilihan</span>
+              <span id="poll-option-count" class="poll-option-counter">0/8</span>
+            </div>
+            <div id="poll-options-list" class="poll-options-editor"></div>
+            <p class="poll-editor-hint">
+              Isi minimal 2 opsi. Baris baru muncul otomatis saat mengetik.
+            </p>
+          </div>
+
+          <label class="poll-switch-row" for="poll-allow-multiple">
+            <span class="poll-switch-label">Izinkan beberapa jawaban</span>
+            <span class="poll-switch-control">
+              <input type="checkbox" id="poll-allow-multiple" class="poll-switch-input" />
+              <span class="poll-switch-track" aria-hidden="true">
+                <span class="poll-switch-thumb"></span>
+              </span>
+            </span>
+          </label>
+
+          <p id="poll-error" class="field-error" role="alert" hidden></p>
+
+          <div class="poll-modal-footer">
+            <button type="button" id="cancel-poll-btn" class="secondary-btn">Batal</button>
+            <button type="submit" id="create-poll-btn" class="poll-fab-send" title="Terbitkan Polling"
+              aria-label="Terbitkan Polling">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z" />
+              </svg>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL 5: IMAGE LIGHTBOX VIEWER -->
+    <div id="lightbox-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption" hidden>
+      <div class="modal-content lightbox-content">
+        <div class="modal-header">
+          <h2 id="lightbox-caption">Lampiran Gambar</h2>
+          <button type="button" id="close-lightbox-modal" class="close" aria-label="Tutup penampil gambar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+        <img id="lightbox-img" src="" alt="Tampilan penuh gambar" width="1280" height="720" />
+      </div>
+    </div>
+
+    <!-- MODAL 6: NEW PERSONAL CHAT OR GROUP ROOM -->
+    <div id="room-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="room-modal-title" hidden>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="room-modal-title">Obrolan &amp; Room Baru</h2>
+          <button type="button" id="close-room-modal" class="close" aria-label="Tutup dialog obrolan baru">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="auth-tabs new-chat-tabs" role="tablist" aria-label="Pilih jenis obrolan baru">
+          <button type="button" id="tab-new-dm" class="auth-tab auth-tab-active" role="tab" aria-selected="true">
+            Chat Personal
+          </button>
+          <button type="button" id="tab-new-group" class="auth-tab" role="tab" aria-selected="false">
+            Room Grup
+          </button>
+        </div>
+
+        <!-- Personal Chat (DM) Form -->
+        <form id="dm-form" class="poll-form" novalidate>
+          <div class="field-group">
+            <label for="dm-target-input">Username pengguna tujuan</label>
+            <input type="text" id="dm-target-input" maxlength="30" placeholder="Cari atau ketik username (mis. budi)..."
+              autocomplete="off" required />
+          </div>
+
+          <div class="dm-picker-section">
+            <span class="preview-caption">Pilih pengguna terdaftar</span>
+            <ul id="dm-users-list" class="dm-users-list"></ul>
+          </div>
+
+          <p id="dm-error" class="field-error" role="alert" hidden></p>
+
+          <div class="modal-actions-right">
+            <button type="button" id="cancel-dm-btn" class="secondary-btn">Batal</button>
+            <button type="submit" id="start-dm-btn" class="primary-btn">Mulai Chat</button>
+          </div>
+        </form>
+
+        <!-- Group Room Form -->
+        <form id="room-form" class="poll-form" novalidate hidden>
+          <div class="field-group">
+            <label for="room-name">Nama room grup baru</label>
+            <input type="text" id="room-name" maxlength="32" placeholder="Contoh: desain-ui atau tim-backend"
+              autocomplete="off" required />
+          </div>
+
+          <div class="auth-helper-box">
+            Gunakan huruf kecil, angka, tanda hubung (-), atau garis bawah (_). Spasi otomatis
+            diubah menjadi tanda hubung.
+          </div>
+
+          <p id="room-error" class="field-error" role="alert" hidden></p>
+
+          <div class="modal-actions-right">
+            <button type="button" id="cancel-room-btn" class="secondary-btn">Batal</button>
+            <button type="submit" id="crt-room-btn" class="primary-btn">Buat Room</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <template id="message">
+    <article class="message-item">
+      <span class="avatar avatar-32 message-avatar" aria-hidden="true"></span>
+      <div class="message-bubble">
+        <div class="message-header-row">
+          <span class="message-author"></span>
+          <span class="message-handle" hidden></span>
+        </div>
+        <button type="button" class="msg-reply-quote" hidden>
+          <span class="msg-reply-author"></span>
+          <span class="msg-reply-preview"></span>
+        </button>
+        <div class="msg-image-wrap" hidden>
+          <button type="button" class="msg-image-btn" aria-label="Perbesar gambar">
+            <img class="msg-image" src="" alt="" width="640" height="360" />
+          </button>
+          <small class="msg-image-meta"></small>
+        </div>
+        <div class="msg-poll-wrap" hidden></div>
+        <p class="message-body"></p>
+        <div class="message-footer-row">
+          <button type="button" class="message-reply-btn">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 17 4 12 9 7" />
+              <path d="M20 18v-2a4 4 0 0 0-4-4H4" />
+            </svg>
+            <span>Balas</span>
+          </button>
+          <span class="message-time-group">
+            <time class="message-time"></time>
+            <svg class="message-sent-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 7 17l-5-5" />
+              <path d="m22 10-7.5 7.5L13 16" />
+            </svg>
+          </span>
+        </div>
+      </div>
+    </article>
+  </template>
+</body>
+
 </html>

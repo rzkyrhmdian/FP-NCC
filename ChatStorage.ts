@@ -3,6 +3,7 @@ export type PersistedPoll = {
   question: string;
   options: string[];
   votes: Record<string, string[]>;
+  allowMultiple?: boolean;
   createdBy: string;
   room: string;
   status: "open" | "closed";
@@ -35,10 +36,13 @@ export type PersistedMessage = {
   type: "chat" | "system";
   image?: MessageImage;
   replyTo?: MessageReplyRef;
+  poll?: PersistedPoll;
 };
 
 export type PersistedRoom = {
   name: string;
+  kind?: "group" | "dm";
+  participants?: string[];
   poll: PersistedPoll | null;
   messages: PersistedMessage[];
 };

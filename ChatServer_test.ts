@@ -283,9 +283,13 @@ Deno.test("JsonFileStorage persists rooms, messages, and polls across server res
 
     const roomState = bob.lastEvent("room-state");
     assertExists(roomState);
-    const messages = roomState.messages as { message: string }[];
-    assertEquals(messages.length, 1);
+    const messages = roomState.messages as {
+      message: string;
+      poll?: Record<string, unknown>;
+    }[];
+    assertEquals(messages.length, 2);
     assertEquals(messages[0].message, "Catatan pertemuan 7");
+    assertEquals(messages[1].poll?.question, "Jadwal demo?");
 
     const poll = roomState.poll as Record<string, unknown>;
     assertExists(poll);
@@ -294,7 +298,12 @@ Deno.test("JsonFileStorage persists rooms, messages, and polls across server res
 
     await server2.dispose();
   } finally {
-    await Deno.remove(tempDir, { recursive: true });
+    try {
+      await Deno.remove(tempDir, { recursive: true });
+    } catch {
+      await new Promise((r) => setTimeout(r, 50));
+      await Deno.remove(tempDir, { recursive: true }).catch(() => {});
+    }
   }
 });
 
@@ -437,6 +446,240 @@ Deno.test("AuthService + ChatServer persist users, notify profile updates, and r
 
     await server2.dispose();
   } finally {
-    await Deno.remove(tempDir, { recursive: true });
+    try {
+      await Deno.remove(tempDir, { recursive: true });
+    } catch {
+      await new Promise((r) => setTimeout(r, 50));
+      await Deno.remove(tempDir, { recursive: true }).catch(() => {});
+    }
+  }
+});
+
+Deno.test("ChatServer persists inline polls in room messages, supports multi-answer voting and per-poll closing", async () => {
+  const tempDir = await Deno.makeTempDir();
+  const filePath = `${tempDir}/polls-state.json`;
+
+  try {
+    const server1 = new ChatServer({
+      storage: new JsonFileStorage(filePath),
+      persistDebounceMs: 0,
+    });
+    await server1.init();
+
+    const alice = new MockSocket();
+    const bob = new MockSocket();
+    server1.attachClient("alice", alice);
+    server1.attachClient("bob", bob);
+
+    // Poll 1: allowMultiple = true
+    alice.emitMessage({
+      event: "create-poll",
+      room: "global",
+      question: "Jadwal kumpul?",
+      options: ["Senin", "Selasa", "Rabu"],
+      allowMultiple: true,
+    });
+    const msgPoll1 = bob.lastEvent("send-message");
+    assertExists(msgPoll1);
+    const poll1 = msgPoll1.poll as Record<string, unknown>;
+    assertExists(poll1);
+    assertEquals(poll1.question, "Jadwal kumpul?");
+    assertEquals(poll1.allowMultiple, true);
+
+    // Poll 2: single choice in the same room
+    alice.emitMessage({
+      event: "create-poll",
+      room: "global",
+      question: "Tempat makan?",
+      options: ["Kantin", "Kafe"],
+      allowMultiple: false,
+    });
+    const msgPoll2 = bob.lastEvent("send-message");
+    assertExists(msgPoll2);
+    const poll2 = msgPoll2.poll as Record<string, unknown>;
+    assertExists(poll2);
+    assertEquals(poll2.question, "Tempat makan?");
+    assertEquals(Boolean(poll2.allowMultiple), false);
+
+    // Bob votes on two options in poll 1 by pollId
+    bob.emitMessage({
+      event: "vote",
+      room: "global",
+      pollId: poll1.id,
+      option: "Senin",
+    });
+    bob.emitMessage({
+      event: "vote",
+      room: "global",
+      pollId: poll1.id,
+      option: "Rabu",
+    });
+    let updated = alice.lastEvent("poll-updated")?.poll as Record<string, unknown>;
+    assertEquals(updated.id, poll1.id);
+    let votes1 = updated.votes as Record<string, string[]>;
+    assertEquals(votes1["Senin"], ["bob"]);
+    assertEquals(votes1["Rabu"], ["bob"]);
+
+    // Bob toggles "Senin" off in poll 1
+    bob.emitMessage({
+      event: "vote",
+      room: "global",
+      pollId: poll1.id,
+      option: "Senin",
+    });
+    updated = alice.lastEvent("poll-updated")?.poll as Record<string, unknown>;
+    votes1 = updated.votes as Record<string, string[]>;
+    assertEquals(votes1["Senin"], []);
+    assertEquals(votes1["Rabu"], ["bob"]);
+
+    // Bob cannot close poll 1 (only creator can)
+    bob.emitMessage({ event: "close-poll", room: "global", pollId: poll1.id });
+    assertEquals(bob.lastEvent("error")?.code, "FORBIDDEN");
+
+    // Alice closes poll 1 while poll 2 stays open
+    alice.emitMessage({ event: "close-poll", room: "global", pollId: poll1.id });
+    const closedPoll1 = bob.lastEvent("poll-updated")?.poll as Record<string, unknown>;
+    assertEquals(closedPoll1.id, poll1.id);
+    assertEquals(closedPoll1.status, "closed");
+
+    // Bob can still vote on poll 2
+    bob.emitMessage({
+      event: "vote",
+      room: "global",
+      pollId: poll2.id,
+      option: "Kafe",
+    });
+    const updatedPoll2 = alice.lastEvent("poll-updated")?.poll as Record<string, unknown>;
+    assertEquals(updatedPoll2.id, poll2.id);
+    assertEquals((updatedPoll2.votes as Record<string, string[]>)["Kafe"], ["bob"]);
+
+    await server1.dispose();
+
+    // Restart and confirm both inline polls persist inside room messages
+    const server2 = new ChatServer({
+      storage: new JsonFileStorage(filePath),
+      persistDebounceMs: 0,
+    });
+    await server2.init();
+
+    const viewer = new MockSocket();
+    server2.attachClient("bob", viewer);
+    const state = viewer.lastEvent("room-state");
+    assertExists(state);
+    const messages = state.messages as { poll?: Record<string, unknown> }[];
+    const persistedPolls = messages.filter((m) => m.poll).map((m) => m.poll!);
+    assertEquals(persistedPolls.length, 2);
+    assertEquals(persistedPolls[0].status, "closed");
+    assertEquals((persistedPolls[0].votes as Record<string, string[]>)["Rabu"], ["bob"]);
+    assertEquals(persistedPolls[1].status, "open");
+    assertEquals((persistedPolls[1].votes as Record<string, string[]>)["Kafe"], ["bob"]);
+
+    await server2.dispose();
+  } finally {
+    try {
+      await Deno.remove(tempDir, { recursive: true });
+    } catch {
+      await new Promise((r) => setTimeout(r, 50));
+      await Deno.remove(tempDir, { recursive: true }).catch(() => {});
+    }
+  }
+});
+
+Deno.test("ChatServer personal chat (DM) isolates rooms to participants and persists across restarts", async () => {
+  const tempDir = await Deno.makeTempDir();
+  const filePath = `${tempDir}/dm-state.json`;
+
+  try {
+    const auth1 = new AuthService({ pagePassword: "demo" });
+    const server1 = new ChatServer({
+      storage: new JsonFileStorage(filePath),
+      authService: auth1,
+      persistDebounceMs: 0,
+    });
+    await server1.init();
+
+    await auth1.register("alice", "sandi123", "Alice A.");
+    await auth1.register("bob", "sandi123", "Bob B.");
+    await auth1.register("charlie", "sandi123", "Charlie C.");
+
+    const alice = new MockSocket();
+    const bob = new MockSocket();
+    const charlie = new MockSocket();
+    server1.attachClient("alice", alice, { replaceExisting: true });
+    server1.attachClient("bob", bob, { replaceExisting: true });
+    server1.attachClient("charlie", charlie, { replaceExisting: true });
+
+    // Alice starts a personal chat with Bob
+    alice.emitMessage({ event: "start-dm", targetUsername: "bob" });
+    const dmReady = alice.lastEvent("dm-ready");
+    assertExists(dmReady);
+    const dmRoomName = dmReady.room as string;
+    assertEquals(dmRoomName.startsWith("dm:"), true);
+
+    // Alice and Bob see the DM room in update-rooms with peer info; Charlie does NOT
+    const aliceRooms = (alice.lastEvent("update-rooms")?.rooms ?? []) as Record<string, unknown>[];
+    const aliceDm = aliceRooms.find((r) => r.name === dmRoomName);
+    assertExists(aliceDm);
+    assertEquals(aliceDm.kind, "dm");
+    assertEquals((aliceDm.peer as Record<string, unknown>).username, "bob");
+
+    const bobRooms = (bob.lastEvent("update-rooms")?.rooms ?? []) as Record<string, unknown>[];
+    const charlieRooms = (charlie.lastEvent("update-rooms")?.rooms ?? []) as Record<string, unknown>[];
+    assertEquals(bobRooms.some((r) => r.name === dmRoomName), true);
+    assertEquals(charlieRooms.some((r) => r.name === dmRoomName), false);
+
+    // Charlie cannot switch into Alice & Bob's DM room
+    charlie.emitMessage({ event: "switch-room", room: dmRoomName });
+    assertEquals(charlie.lastEvent("error")?.code, "ROOM_NOT_FOUND");
+
+    // Alice switches to DM and sends a private message
+    alice.emitMessage({ event: "switch-room", room: dmRoomName });
+    alice.emitMessage({ event: "send-message", message: "Halo Bob, ini rahasia!" });
+
+    // Bob gets room-activity for DM, Charlie does not
+    const bobActivity = bob.lastEvent("room-activity");
+    assertExists(bobActivity);
+    assertEquals(bobActivity.room, dmRoomName);
+    const charlieActivity = charlie.lastEvent("room-activity");
+    assertEquals(charlieActivity?.room === dmRoomName, false);
+
+    await server1.dispose();
+
+    // Restart and confirm DM room and message persist privately
+    const auth2 = new AuthService({ pagePassword: "demo" });
+    const server2 = new ChatServer({
+      storage: new JsonFileStorage(filePath),
+      authService: auth2,
+      persistDebounceMs: 0,
+    });
+    await server2.init();
+
+    const bob2 = new MockSocket();
+    const charlie2 = new MockSocket();
+    server2.attachClient("bob", bob2, { replaceExisting: true });
+    server2.attachClient("charlie", charlie2, { replaceExisting: true });
+
+    const bobRoomsAfter = (bob2.lastEvent("update-rooms")?.rooms ?? []) as Record<string, unknown>[];
+    const charlieRoomsAfter = (charlie2.lastEvent("update-rooms")?.rooms ?? []) as Record<string, unknown>[];
+    assertEquals(bobRoomsAfter.some((r) => r.name === dmRoomName), true);
+    assertEquals(charlieRoomsAfter.some((r) => r.name === dmRoomName), false);
+
+    bob2.emitMessage({ event: "switch-room", room: dmRoomName });
+    const bobDmState = bob2.lastEvent("room-state");
+    assertExists(bobDmState);
+    assertEquals(bobDmState.roomKind, "dm");
+    assertEquals(
+      (bobDmState.messages as { message: string }[])[0].message,
+      "Halo Bob, ini rahasia!",
+    );
+
+    await server2.dispose();
+  } finally {
+    try {
+      await Deno.remove(tempDir, { recursive: true });
+    } catch {
+      await new Promise((r) => setTimeout(r, 50));
+      await Deno.remove(tempDir, { recursive: true }).catch(() => {});
+    }
   }
 });

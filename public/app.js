@@ -42,13 +42,37 @@ const authSwitchHintEl = document.getElementById("auth-switch-hint");
 const conversationEl = document.getElementById("conversation");
 const pinnedPollEl = document.getElementById("pinned-poll");
 const headerRoomEl = document.getElementById("header-room");
+const headerRoomAvatarEl = document.getElementById("header-room-avatar");
 const headerRoomMembersEl = document.getElementById("header-room-members");
 const openProfileBtn = document.getElementById("open-profile-btn");
-const headerAvatarEl = document.getElementById("header-avatar");
-const headerUsernameEl = document.getElementById("header-username");
+const sidebarUserAvatarEl = document.getElementById("sidebar-user-avatar");
+const sidebarOnlineDotEl = document.getElementById("sidebar-online-dot");
+const sidebarStatusMiniDotEl = document.getElementById("sidebar-status-mini-dot");
+const sidebarUserNameEl = document.getElementById("sidebar-user-name");
+const sidebarUserHandleEl = document.getElementById("sidebar-user-handle");
 
 const statusPillEl = document.getElementById("connection-status");
 const statusTextEl = document.getElementById("connection-status-text");
+const headerOnlineDotEl = document.getElementById("header-online-dot");
+
+// Header Search & Right Info Panel Controls
+const toggleChatSearchBtn = document.getElementById("toggle-chat-search-btn");
+const inChatSearchBarEl = document.getElementById("in-chat-search-bar");
+const inChatSearchInputEl = document.getElementById("in-chat-search-input");
+const inChatSearchCountEl = document.getElementById("in-chat-search-count");
+const closeChatSearchBtn = document.getElementById("close-chat-search-btn");
+
+const toggleInfoBtn = document.getElementById("toggle-info-btn");
+const rightInfoPanelEl = document.getElementById("right-info-panel");
+const closeInfoPanelBtn = document.getElementById("close-info-panel-btn");
+const infoRoomEmblemEl = document.getElementById("info-room-emblem");
+const infoRoomNameEl = document.getElementById("info-room-name");
+const infoRoomMetaEl = document.getElementById("info-room-meta");
+const infoRoomBadgeEl = document.getElementById("info-room-badge");
+const infoSearchBtn = document.getElementById("info-search-btn");
+const infoPollBtn = document.getElementById("info-poll-btn");
+const infoMediaCountEl = document.getElementById("info-media-count");
+const infoMediaListEl = document.getElementById("info-media-list");
 
 const inputElement = document.getElementById("data");
 const charCounterEl = document.getElementById("char-counter");
@@ -73,12 +97,27 @@ const cancelReplyBtn = document.getElementById("cancel-reply-btn");
 // Sidebar Controls
 const sidebarEl = document.getElementById("sidebar");
 const menuToggleBtn = document.getElementById("menu-toggle");
-const closeSidebarBtn = document.getElementById("close-sidebar-btn");
 const sidebarBackdrop = document.getElementById("sidebar-backdrop");
+const quickNewRoomBtn = document.getElementById("quick-new-room-btn");
+const sidebarSearchInput = document.getElementById("sidebar-search");
+const roomFilterPillBtns = [
+  ...document.querySelectorAll("#room-filter-pills .filter-pill"),
+];
+const roomsEmptyEl = document.getElementById("rooms-empty");
+const roomModal = document.getElementById("room-modal");
+const closeRoomModalBtn = document.getElementById("close-room-modal");
+const cancelRoomBtn = document.getElementById("cancel-room-btn");
+const tabNewDmBtn = document.getElementById("tab-new-dm");
+const tabNewGroupBtn = document.getElementById("tab-new-group");
+const dmForm = document.getElementById("dm-form");
+const dmTargetInput = document.getElementById("dm-target-input");
+const dmUsersListEl = document.getElementById("dm-users-list");
+const dmErrorEl = document.getElementById("dm-error");
+const cancelDmBtn = document.getElementById("cancel-dm-btn");
+const startDmBtn = document.getElementById("start-dm-btn");
 const roomForm = document.getElementById("room-form");
 const roomNameInput = document.getElementById("room-name");
 const roomErrorEl = document.getElementById("room-error");
-const sidebarProfileBtn = document.getElementById("sidebar-profile-btn");
 const manageAliasesBtn = document.getElementById("manage-aliases-btn");
 const aliasCountEl = document.getElementById("alias-count");
 
@@ -148,9 +187,9 @@ const pollModal = document.getElementById("poll-section");
 const closePollModalBtn = document.getElementById("close-poll-modal");
 const pollForm = document.getElementById("poll-form");
 const pollQuestionInput = document.getElementById("poll-question");
-const pollOptionsInput = document.getElementById("poll-options");
-const pollPreviewWrapEl = document.getElementById("poll-preview-wrap");
-const pollOptionsPreviewEl = document.getElementById("poll-options-preview");
+const pollOptionsListEl = document.getElementById("poll-options-list");
+const pollOptionCountEl = document.getElementById("poll-option-count");
+const pollAllowMultipleInput = document.getElementById("poll-allow-multiple");
 const pollErrorEl = document.getElementById("poll-error");
 const cancelPollBtn = document.getElementById("cancel-poll-btn");
 
@@ -187,6 +226,11 @@ let pendingImageUpload = null; // { blob, previewUrl, width, height, mimeType, s
 let selectedAliasTarget = "";
 let selectedAvatarColor = "#3730A3";
 let modalOpenerEl = null;
+
+let roomFilter = "all";
+let roomSearchQuery = "";
+let inChatSearchQuery = "";
+let isRightPanelDesktopOpen = true;
 
 let isSelfTyping = false;
 let typingIdleTimer = null;
@@ -382,6 +426,7 @@ function enterWorkspace(user) {
   });
   setActiveTopView("app");
   updateHeaderUser();
+  renderRoomMediaList();
   connectSocket();
 }
 
@@ -531,20 +576,30 @@ function setConnectionStatus(state) {
   );
   if (state === "connected") {
     statusPillEl.classList.add("status-connected");
-    statusTextEl.textContent = "Terhubung";
+    statusTextEl.textContent = "Online";
+    sidebarOnlineDotEl.style.backgroundColor = "#15803D";
+    sidebarStatusMiniDotEl.style.backgroundColor = "#15803D";
+    headerOnlineDotEl.style.backgroundColor = "#15803D";
   } else if (state === "connecting") {
     statusPillEl.classList.add("status-connecting");
     statusTextEl.textContent = "Menyambungkan";
+    sidebarOnlineDotEl.style.backgroundColor = "#F59E0B";
+    sidebarStatusMiniDotEl.style.backgroundColor = "#F59E0B";
+    headerOnlineDotEl.style.backgroundColor = "#F59E0B";
   } else {
     statusPillEl.classList.add("status-disconnected");
     statusTextEl.textContent = "Terputus";
+    sidebarOnlineDotEl.style.backgroundColor = "#F87171";
+    sidebarStatusMiniDotEl.style.backgroundColor = "#F87171";
+    headerOnlineDotEl.style.backgroundColor = "#F87171";
   }
 }
 
 function updateHeaderUser() {
   if (!currentUser) return;
-  headerUsernameEl.textContent = `@${currentUser.username}`;
-  renderAvatar(headerAvatarEl, currentUser.username);
+  sidebarUserNameEl.textContent = currentUser.displayName || currentUser.username;
+  sidebarUserHandleEl.textContent = `@${currentUser.username}`;
+  renderAvatar(sidebarUserAvatarEl, currentUser.username);
   aliasCountEl.textContent = String(
     Object.keys(currentUser.aliases || {}).length,
   );
@@ -553,7 +608,10 @@ function updateHeaderUser() {
 function setControlsEnabled(enabled) {
   sendBtn.disabled = !enabled;
   attachBtn.disabled = !enabled;
+  quickNewRoomBtn.disabled = !enabled;
   crtRoomBtn.disabled = !enabled;
+  startDmBtn.disabled = !enabled;
+  infoPollBtn.disabled = !enabled;
   if (!enabled) {
     closeAttachMenu();
   }
@@ -628,17 +686,20 @@ function clearReplyBar() {
 }
 
 function setActiveReply(msg) {
+  const preview = msg.poll
+    ? `[Polling] ${msg.poll.question}`
+    : msg.message || "";
   activeReply = {
     id: msg.id,
     username: msg.username,
-    preview: msg.message || "",
+    preview,
     hasImage: Boolean(msg.image),
   };
   const label = resolveDisplayNameRaw(msg.username);
   replyBarAuthorEl.textContent = `Membalas ${label} (@${msg.username})`;
   replyBarPreviewEl.textContent = msg.image
-    ? msg.message ? `[Gambar] ${msg.message}` : "[Gambar]"
-    : msg.message;
+    ? preview ? `[Gambar] ${preview}` : "[Gambar]"
+    : preview;
   replyBarEl.hidden = false;
   inputElement.placeholder = `Tulis balasan untuk ${label}...`;
   inputElement.focus();
@@ -681,17 +742,69 @@ function stopSelfTyping() {
   sendTypingState(false);
 }
 
+function isUserOnline(username) {
+  return latestOnlineUsers.some((u) => u.username === username);
+}
+
+function getRoomSummary(roomName) {
+  return knownRooms.find((r) => r.name === roomName) || null;
+}
+
+function getRoomDisplayLabel(roomName) {
+  const found = getRoomSummary(roomName);
+  if (found?.kind === "dm" && found.peer) {
+    return resolveDisplayNameRaw(found.peer.username);
+  }
+  return `#${roomName}`;
+}
+
 function updateRoomHeader(room, memberCount = null) {
+  const found = getRoomSummary(room);
+  const isDm = found?.kind === "dm" && Boolean(found.peer);
+
+  if (isDm && found.peer) {
+    const peerName = resolveDisplayNameRaw(found.peer.username);
+    const online = isUserOnline(found.peer.username);
+    headerRoomEl.textContent = peerName;
+    infoRoomNameEl.textContent = peerName;
+    headerRoomMembersEl.textContent = `@${found.peer.username} | ${
+      online ? "Online" : "Offline"
+    }`;
+    infoRoomMetaEl.textContent = `@${found.peer.username} (${
+      online ? "Online" : "Offline"
+    })`;
+    infoRoomBadgeEl.textContent = "Chat Personal";
+    renderAvatar(headerRoomAvatarEl, found.peer.username);
+    renderAvatar(infoRoomEmblemEl, found.peer.username);
+    if (!activeReply) {
+      inputElement.placeholder = `Tulis pesan untuk ${peerName}...`;
+    }
+    return;
+  }
+
   headerRoomEl.textContent = `#${room}`;
+  infoRoomNameEl.textContent = `#${room}`;
+  headerRoomAvatarEl.replaceChildren();
+  headerRoomAvatarEl.style.backgroundColor = "";
+  headerRoomAvatarEl.textContent = "#";
+  infoRoomEmblemEl.replaceChildren();
+  infoRoomEmblemEl.style.backgroundColor = "";
+  infoRoomEmblemEl.textContent = "#";
   if (!activeReply) {
     inputElement.placeholder = `Tulis pesan untuk #${room}...`;
   }
   let count = memberCount;
   if (count === null) {
-    const found = knownRooms.find((r) => r.name === room);
     count = found ? found.memberCount : 0;
   }
   headerRoomMembersEl.textContent = `${count} anggota`;
+  infoRoomMetaEl.textContent = `${count} anggota di room ini`;
+  const hasOpenPoll = Boolean(
+    currentRoomMessages.some((m) => m.poll && m.poll.status === "open") ||
+      (currentRoomPoll && currentRoomPoll.status === "open") ||
+      found?.hasActivePoll,
+  );
+  infoRoomBadgeEl.textContent = hasOpenPoll ? "Polling Aktif" : "Room Aktif";
 }
 
 // Modal Accessibility & Focus Trap
@@ -699,6 +812,7 @@ function getOpenModal() {
   const modals = [
     lightboxModal,
     imageModal,
+    roomModal,
     pollModal,
     aliasModal,
     profileModal,
@@ -743,21 +857,79 @@ function closeModal(modalEl) {
   modalOpenerEl = null;
 }
 
-// Sidebar Mobile Drawer
+// Responsive Left Sidebar & Right Info Panel Drawers
+function syncDrawerBackdrop() {
+  const leftOpen = sidebarEl.classList.contains("open");
+  const rightOpen = rightInfoPanelEl.classList.contains("open");
+  sidebarBackdrop.hidden = !(leftOpen || rightOpen);
+}
+
+function syncRightPanelAria() {
+  const isWide = globalThis.innerWidth >= 1280;
+  const isExpanded = isWide
+    ? isRightPanelDesktopOpen && !rightInfoPanelEl.classList.contains("collapsed")
+    : rightInfoPanelEl.classList.contains("open");
+  toggleInfoBtn.setAttribute("aria-expanded", String(isExpanded));
+}
+
 function openSidebar() {
+  rightInfoPanelEl.classList.remove("open");
   sidebarEl.classList.add("open");
-  sidebarBackdrop.hidden = false;
+  syncDrawerBackdrop();
   menuToggleBtn.setAttribute("aria-expanded", "true");
-  closeSidebarBtn.focus();
+  syncRightPanelAria();
+  sidebarSearchInput.focus();
 }
 
 function closeSidebar(restoreFocus = false) {
   if (!sidebarEl.classList.contains("open")) return;
   sidebarEl.classList.remove("open");
-  sidebarBackdrop.hidden = true;
+  syncDrawerBackdrop();
   menuToggleBtn.setAttribute("aria-expanded", "false");
   if (restoreFocus) {
     menuToggleBtn.focus();
+  }
+}
+
+function openRightInfoPanel() {
+  if (globalThis.innerWidth >= 1280) {
+    isRightPanelDesktopOpen = true;
+    rightInfoPanelEl.classList.remove("collapsed");
+  } else {
+    sidebarEl.classList.remove("open");
+    menuToggleBtn.setAttribute("aria-expanded", "false");
+    rightInfoPanelEl.classList.add("open");
+    syncDrawerBackdrop();
+    closeInfoPanelBtn.focus();
+  }
+  syncRightPanelAria();
+}
+
+function closeRightInfoPanel(restoreFocus = false) {
+  if (globalThis.innerWidth >= 1280) {
+    isRightPanelDesktopOpen = false;
+    rightInfoPanelEl.classList.add("collapsed");
+  } else if (rightInfoPanelEl.classList.contains("open")) {
+    rightInfoPanelEl.classList.remove("open");
+    syncDrawerBackdrop();
+    if (restoreFocus) {
+      toggleInfoBtn.focus();
+    }
+  }
+  syncRightPanelAria();
+}
+
+function closeAllDrawers(restoreFocus = false) {
+  const hadLeft = sidebarEl.classList.contains("open");
+  const hadRight = rightInfoPanelEl.classList.contains("open");
+  sidebarEl.classList.remove("open");
+  rightInfoPanelEl.classList.remove("open");
+  sidebarBackdrop.hidden = true;
+  menuToggleBtn.setAttribute("aria-expanded", "false");
+  syncRightPanelAria();
+  if (restoreFocus) {
+    if (hadRight) toggleInfoBtn.focus();
+    else if (hadLeft) menuToggleBtn.focus();
   }
 }
 
@@ -768,8 +940,266 @@ menuToggleBtn.addEventListener("click", () => {
     openSidebar();
   }
 });
-closeSidebarBtn.addEventListener("click", () => closeSidebar(true));
-sidebarBackdrop.addEventListener("click", () => closeSidebar(true));
+toggleInfoBtn.addEventListener("click", () => {
+  const isWide = globalThis.innerWidth >= 1280;
+  if (isWide) {
+    if (rightInfoPanelEl.classList.contains("collapsed")) {
+      openRightInfoPanel();
+    } else {
+      closeRightInfoPanel(false);
+    }
+  } else if (rightInfoPanelEl.classList.contains("open")) {
+    closeRightInfoPanel(true);
+  } else {
+    openRightInfoPanel();
+  }
+});
+closeInfoPanelBtn.addEventListener("click", () => closeRightInfoPanel(true));
+sidebarBackdrop.addEventListener("click", () => closeAllDrawers(true));
+globalThis.addEventListener("resize", () => {
+  if (globalThis.innerWidth >= 1280) {
+    rightInfoPanelEl.classList.remove("open");
+    rightInfoPanelEl.classList.toggle("collapsed", !isRightPanelDesktopOpen);
+    sidebarEl.classList.remove("open");
+    sidebarBackdrop.hidden = true;
+    menuToggleBtn.setAttribute("aria-expanded", "false");
+  } else if (globalThis.innerWidth >= 1024) {
+    sidebarEl.classList.remove("open");
+    syncDrawerBackdrop();
+    menuToggleBtn.setAttribute("aria-expanded", "false");
+  }
+  syncRightPanelAria();
+});
+syncRightPanelAria();
+
+// Sidebar Search, Filter Pills & New Chat / Create Room Modal
+function setNewChatTab(mode) {
+  const isDm = mode === "dm";
+  tabNewDmBtn.classList.toggle("auth-tab-active", isDm);
+  tabNewGroupBtn.classList.toggle("auth-tab-active", !isDm);
+  tabNewDmBtn.setAttribute("aria-selected", String(isDm));
+  tabNewGroupBtn.setAttribute("aria-selected", String(!isDm));
+  dmForm.hidden = !isDm;
+  roomForm.hidden = isDm;
+  clearInlineError(dmErrorEl);
+  clearInlineError(roomErrorEl);
+  if (isDm) {
+    renderDmUserPicker();
+    dmTargetInput.focus();
+  } else {
+    roomNameInput.focus();
+  }
+}
+
+function renderDmUserPicker() {
+  dmUsersListEl.replaceChildren();
+  const query = dmTargetInput.value.trim().toLowerCase().replace(/^@/, "");
+  const allCandidates = new Map();
+
+  for (const [uname, prof] of profilesMap.entries()) {
+    if (currentUser && uname === currentUser.username) continue;
+    allCandidates.set(uname, prof);
+  }
+  for (const u of latestOnlineUsers) {
+    if (currentUser && u.username === currentUser.username) continue;
+    if (!allCandidates.has(u.username)) {
+      allCandidates.set(u.username, u);
+    }
+  }
+
+  const list = [...allCandidates.values()].filter((u) => {
+    if (!query) return true;
+    const display = resolveDisplayNameRaw(u.username).toLowerCase();
+    return u.username.toLowerCase().includes(query) || display.includes(query);
+  });
+
+  list.sort((a, b) => {
+    const aOnline = isUserOnline(a.username) ? 1 : 0;
+    const bOnline = isUserOnline(b.username) ? 1 : 0;
+    if (aOnline !== bOnline) return bOnline - aOnline;
+    return resolveDisplayNameRaw(a.username).localeCompare(
+      resolveDisplayNameRaw(b.username),
+    );
+  });
+
+  if (list.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "saved-alias-empty";
+    empty.textContent = query
+      ? "Tidak ada pengguna yang cocok."
+      : "Belum ada pengguna lain yang terdaftar.";
+    dmUsersListEl.appendChild(empty);
+    return;
+  }
+
+  for (const u of list) {
+    const li = document.createElement("li");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "dm-user-pick-btn";
+
+    const av = document.createElement("span");
+    av.className = "avatar avatar-36";
+    av.setAttribute("aria-hidden", "true");
+    renderAvatar(av, u.username);
+    btn.appendChild(av);
+
+    const meta = document.createElement("span");
+    meta.className = "dm-user-pick-meta";
+    const strong = document.createElement("strong");
+    strong.textContent = resolveDisplayNameRaw(u.username);
+    const small = document.createElement("small");
+    small.textContent = `@${u.username}`;
+    meta.appendChild(strong);
+    meta.appendChild(small);
+    btn.appendChild(meta);
+
+    const online = isUserOnline(u.username);
+    const chip = document.createElement("span");
+    chip.className = online
+      ? "dm-user-status-chip is-online"
+      : "dm-user-status-chip";
+    chip.textContent = online ? "Online" : "Offline";
+    btn.appendChild(chip);
+
+    btn.onclick = () => startPersonalChat(u.username);
+    li.appendChild(btn);
+    dmUsersListEl.appendChild(li);
+  }
+}
+
+function startPersonalChat(targetUsername) {
+  const cleaned = (targetUsername || "").trim().replace(/^@/, "").toLowerCase();
+  if (!cleaned) {
+    showInlineError(dmErrorEl, "Masukkan username pengguna tujuan terlebih dahulu.");
+    dmTargetInput.focus();
+    return;
+  }
+  if (currentUser && cleaned === currentUser.username) {
+    showInlineError(
+      dmErrorEl,
+      "Tidak dapat memulai chat personal dengan akun Anda sendiri.",
+    );
+    return;
+  }
+  if (socket && socket.readyState === WebSocket.OPEN) {
+    socket.send(
+      JSON.stringify({ event: "start-dm", targetUsername: cleaned }),
+    );
+  }
+}
+
+function openCreateRoomModal(defaultMode = "dm") {
+  if (globalThis.innerWidth < 1024) {
+    closeSidebar(false);
+  }
+  clearInlineError(roomErrorEl);
+  clearInlineError(dmErrorEl);
+  roomForm.reset();
+  dmForm.reset();
+  setNewChatTab(defaultMode);
+  openModal(
+    roomModal,
+    defaultMode === "dm" ? dmTargetInput : roomNameInput,
+    quickNewRoomBtn,
+  );
+}
+
+function closeCreateRoomModal() {
+  closeModal(roomModal);
+  clearInlineError(roomErrorEl);
+  clearInlineError(dmErrorEl);
+}
+
+tabNewDmBtn.addEventListener("click", () => setNewChatTab("dm"));
+tabNewGroupBtn.addEventListener("click", () => setNewChatTab("group"));
+dmTargetInput.addEventListener("input", () => {
+  clearInlineError(dmErrorEl);
+  renderDmUserPicker();
+});
+dmForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  clearInlineError(dmErrorEl);
+  startPersonalChat(dmTargetInput.value);
+});
+
+quickNewRoomBtn.addEventListener("click", () => openCreateRoomModal("dm"));
+closeRoomModalBtn.addEventListener("click", closeCreateRoomModal);
+cancelRoomBtn.addEventListener("click", closeCreateRoomModal);
+cancelDmBtn.addEventListener("click", closeCreateRoomModal);
+roomModal.addEventListener("click", (e) => {
+  if (e.target === roomModal) closeCreateRoomModal();
+});
+
+sidebarSearchInput.addEventListener("input", () => {
+  roomSearchQuery = sidebarSearchInput.value.trim().toLowerCase();
+  updateRoomList(knownRooms);
+});
+
+for (const pillBtn of roomFilterPillBtns) {
+  pillBtn.addEventListener("click", () => {
+    roomFilter = pillBtn.dataset.filter || "all";
+    for (const btn of roomFilterPillBtns) {
+      const active = btn === pillBtn;
+      btn.classList.toggle("filter-pill-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    }
+    updateRoomList(knownRooms);
+  });
+}
+
+// In-Chat Search Controls
+function openInChatSearch() {
+  inChatSearchBarEl.hidden = false;
+  toggleChatSearchBtn.setAttribute("aria-expanded", "true");
+  inChatSearchInputEl.focus();
+}
+
+function closeInChatSearch(restoreFocus = false) {
+  if (inChatSearchBarEl.hidden) return;
+  inChatSearchBarEl.hidden = true;
+  toggleChatSearchBtn.setAttribute("aria-expanded", "false");
+  inChatSearchInputEl.value = "";
+  const hadQuery = inChatSearchQuery.length > 0;
+  inChatSearchQuery = "";
+  inChatSearchCountEl.hidden = true;
+  inChatSearchCountEl.textContent = "";
+  if (hadQuery) {
+    rerenderCurrentRoomMessages();
+  }
+  if (restoreFocus) {
+    toggleChatSearchBtn.focus();
+  }
+}
+
+toggleChatSearchBtn.addEventListener("click", () => {
+  if (inChatSearchBarEl.hidden) {
+    openInChatSearch();
+  } else {
+    closeInChatSearch(false);
+  }
+});
+
+closeChatSearchBtn.addEventListener("click", () => closeInChatSearch(true));
+
+inChatSearchInputEl.addEventListener("input", () => {
+  inChatSearchQuery = inChatSearchInputEl.value.trim().toLowerCase();
+  rerenderCurrentRoomMessages();
+});
+
+infoSearchBtn.addEventListener("click", () => {
+  if (globalThis.innerWidth < 1280) {
+    closeRightInfoPanel(false);
+  }
+  openInChatSearch();
+});
+
+infoPollBtn.addEventListener("click", () => {
+  if (globalThis.innerWidth < 1280) {
+    closeRightInfoPanel(false);
+  }
+  openCreatePollModal(infoPollBtn);
+});
 
 // WebSocket Connection Lifecycle
 function stopHeartbeat() {
@@ -830,16 +1260,21 @@ function scheduleReconnect() {
 
 function normalizeRoomsPayload(rawRooms) {
   if (!Array.isArray(rawRooms)) {
-    return [{ name: "global", memberCount: 0, hasActivePoll: false }];
+    return [{ name: "global", kind: "group", memberCount: 0, hasActivePoll: false, peer: null }];
   }
   return rawRooms.map((item) => {
     if (typeof item === "string") {
-      return { name: item, memberCount: 0, hasActivePoll: false };
+      return { name: item, kind: "group", memberCount: 0, hasActivePoll: false, peer: null };
+    }
+    if (item.peer && typeof item.peer.username === "string") {
+      profilesMap.set(item.peer.username, item.peer);
     }
     return {
       name: item.name,
+      kind: item.kind === "dm" ? "dm" : "group",
       memberCount: Number(item.memberCount) || 0,
       hasActivePoll: Boolean(item.hasActivePoll),
+      peer: item.peer ?? null,
     };
   });
 }
@@ -851,6 +1286,7 @@ function switchToRoom(roomName) {
   }
   stopSelfTyping();
   clearReplyBar();
+  closeInChatSearch(false);
   typingUsers.clear();
   updateTypingDisplay();
   unreadCounts.delete(roomName);
@@ -859,7 +1295,11 @@ function switchToRoom(roomName) {
   currentRoomMessages = [];
   updateRoomHeader(roomName);
   clearPoll();
-  setConversationState(`Memuat pesan untuk #${roomName}...`, "loading");
+  renderRoomMediaList();
+  setConversationState(
+    `Memuat pesan untuk ${getRoomDisplayLabel(roomName)}...`,
+    "loading",
+  );
 
   if (socket && socket.readyState === WebSocket.OPEN) {
     socket.send(JSON.stringify({ event: "switch-room", room: roomName }));
@@ -938,6 +1378,11 @@ function connectSocket() {
           }
           latestOnlineUsers = data.users;
           updateUserList(latestOnlineUsers);
+          updateRoomList(knownRooms);
+          updateRoomHeader(currentRoom);
+          if (!roomModal.hidden && !dmForm.hidden) {
+            renderDmUserPicker();
+          }
         }
         break;
       case "profile-updated":
@@ -965,6 +1410,16 @@ function connectSocket() {
         break;
       case "room-created":
         clearInlineError(roomErrorEl);
+        roomForm.reset();
+        closeCreateRoomModal();
+        if (typeof data.room === "string") {
+          switchToRoom(data.room);
+        }
+        break;
+      case "dm-ready":
+        clearInlineError(dmErrorEl);
+        dmForm.reset();
+        closeCreateRoomModal();
         if (typeof data.room === "string") {
           switchToRoom(data.room);
         }
@@ -983,6 +1438,9 @@ function connectSocket() {
               profilesMap.set(uname, prof);
             }
           }
+          if (data.peer && typeof data.peer.username === "string") {
+            profilesMap.set(data.peer.username, data.peer);
+          }
           currentRoomMessages = Array.isArray(data.messages)
             ? data.messages
             : [];
@@ -993,11 +1451,16 @@ function connectSocket() {
 
           if (typeof data.memberCount === "number") {
             updateRoomHeader(currentRoom, data.memberCount);
+          } else {
+            updateRoomHeader(currentRoom);
           }
 
           rerenderCurrentRoomMessages();
 
-          if (data.poll) {
+          if (
+            data.poll &&
+            !currentRoomMessages.some((m) => m.poll?.id === data.poll.id)
+          ) {
             renderPoll(data.poll);
           }
         }
@@ -1013,20 +1476,50 @@ function connectSocket() {
             type: data.type || "chat",
             ...(data.image ? { image: data.image } : {}),
             ...(data.replyTo ? { replyTo: data.replyTo } : {}),
+            ...(data.poll ? { poll: data.poll } : {}),
           };
           if (msgObj.type === "chat") {
             currentRoomMessages.push(msgObj);
             if (currentRoomMessages.length > 100) {
               currentRoomMessages.shift();
             }
+            if (msgObj.image) {
+              renderRoomMediaList();
+            }
+            if (msgObj.poll) {
+              updateRoomHeader(currentRoom);
+            }
           }
-          appendSingleMessage(msgObj, getPreviousChatMessage());
+          if (inChatSearchQuery) {
+            rerenderCurrentRoomMessages();
+          } else {
+            appendSingleMessage(msgObj, getPreviousChatMessage());
+          }
         }
         break;
       case "poll-created":
+        if (data.room === currentRoom && data.poll) {
+          updateRoomHeader(currentRoom);
+        }
+        break;
       case "poll-updated":
         if (data.room === currentRoom && data.poll) {
-          renderPoll(data.poll);
+          let updatedInline = false;
+          for (const m of currentRoomMessages) {
+            if (m.poll && m.poll.id === data.poll.id) {
+              m.poll = data.poll;
+              updatedInline = true;
+            }
+          }
+          const inlineNode = conversationEl.querySelector(
+            `.msg-poll-wrap[data-poll-id="${CSS.escape(data.poll.id)}"]`,
+          );
+          if (inlineNode) {
+            renderInlinePollCard(inlineNode, data.poll);
+          } else if (!updatedInline && currentRoomPoll?.id === data.poll.id) {
+            renderPoll(data.poll);
+          }
+          updateRoomHeader(currentRoom);
         }
         break;
       case "user-typing":
@@ -1048,6 +1541,18 @@ function connectSocket() {
           data.code === "ROOM_EXISTS"
         ) {
           showInlineError(roomErrorEl, data.message || "Gagal membuat room.");
+        } else if (
+          data.code === "INVALID_DM_TARGET" ||
+          data.code === "USER_NOT_FOUND"
+        ) {
+          if (!roomModal.hidden) {
+            showInlineError(
+              dmErrorEl,
+              data.message || "Gagal memulai chat personal.",
+            );
+          } else {
+            showToast(data.message || "Gagal memulai chat personal.");
+          }
         } else if (data.code === "INVALID_POLL" && !pollModal.hidden) {
           showInlineError(
             pollErrorEl,
@@ -1111,6 +1616,8 @@ reconnectBtn.addEventListener("click", () => {
 function refreshAllDisplayedIdentities() {
   updateHeaderUser();
   updateUserList(latestOnlineUsers);
+  updateRoomList(knownRooms);
+  updateRoomHeader(currentRoom);
   rerenderCurrentRoomMessages();
   if (currentRoomPoll) {
     renderPoll(currentRoomPoll);
@@ -1122,7 +1629,7 @@ function refreshAllDisplayedIdentities() {
   }
 }
 
-// Users & Rooms Rendering
+// Users, Rooms & Shared Media Rendering
 function updateUserList(users) {
   const userList = document.getElementById("users");
   const userCountEl = document.getElementById("user-count");
@@ -1136,11 +1643,20 @@ function updateUserList(users) {
       li.classList.add("current-user");
     }
 
+    const avatarWrap = document.createElement("span");
+    avatarWrap.className = "avatar-status-wrap";
+    avatarWrap.setAttribute("aria-hidden", "true");
+
     const avatarSpan = document.createElement("span");
-    avatarSpan.className = "avatar avatar-32";
-    avatarSpan.setAttribute("aria-hidden", "true");
+    avatarSpan.className = "avatar avatar-36";
     renderAvatar(avatarSpan, user.username);
-    li.appendChild(avatarSpan);
+    avatarWrap.appendChild(avatarSpan);
+
+    const presenceDot = document.createElement("span");
+    presenceDot.className = "avatar-presence-dot avatar-presence-dot-light";
+    avatarWrap.appendChild(presenceDot);
+
+    li.appendChild(avatarWrap);
 
     const info = document.createElement("div");
     info.className = "user-row-info";
@@ -1161,6 +1677,25 @@ function updateUserList(users) {
     li.appendChild(info);
 
     if (!isSelf) {
+      const actionsWrap = document.createElement("div");
+      actionsWrap.className = "user-row-actions";
+
+      const dmBtn = document.createElement("button");
+      dmBtn.type = "button";
+      dmBtn.className = "user-dm-btn";
+      dmBtn.textContent = "Chat";
+      dmBtn.setAttribute(
+        "aria-label",
+        `Mulai chat personal dengan @${user.username}`,
+      );
+      dmBtn.onclick = () => {
+        if (globalThis.innerWidth < 1280) {
+          closeRightInfoPanel(false);
+        }
+        startPersonalChat(user.username);
+      };
+      actionsWrap.appendChild(dmBtn);
+
       const aliasBtn = document.createElement("button");
       aliasBtn.type = "button";
       aliasBtn.className = "user-alias-btn";
@@ -1169,8 +1704,15 @@ function updateUserList(users) {
         "aria-label",
         `Atur nama khusus untuk @${user.username}`,
       );
-      aliasBtn.onclick = () => openAliasModal(user.username, aliasBtn);
-      li.appendChild(aliasBtn);
+      aliasBtn.onclick = () => {
+        if (globalThis.innerWidth < 1280) {
+          closeRightInfoPanel(false);
+        }
+        openAliasModal(user.username, aliasBtn);
+      };
+      actionsWrap.appendChild(aliasBtn);
+
+      li.appendChild(actionsWrap);
     }
 
     userList.appendChild(li);
@@ -1181,7 +1723,27 @@ function updateRoomList(rooms) {
   const roomList = document.getElementById("rooms");
   roomList.replaceChildren();
 
-  for (const room of rooms) {
+  const filtered = rooms.filter((room) => {
+    const unread = unreadCounts.get(room.name) || 0;
+    const isDm = room.kind === "dm";
+    const matchesFilter = roomFilter === "all" ||
+      (roomFilter === "dm" && isDm) ||
+      (roomFilter === "group" && !isDm) ||
+      (roomFilter === "unread" && unread > 0 && room.name !== currentRoom);
+    if (!matchesFilter) return false;
+    if (!roomSearchQuery) return true;
+    if (isDm && room.peer) {
+      const peerDisplay = resolveDisplayNameRaw(room.peer.username).toLowerCase();
+      return peerDisplay.includes(roomSearchQuery) ||
+        room.peer.username.toLowerCase().includes(roomSearchQuery);
+    }
+    return room.name.toLowerCase().includes(roomSearchQuery);
+  });
+
+  roomsEmptyEl.hidden = filtered.length > 0;
+
+  for (const room of filtered) {
+    const isDm = room.kind === "dm" && Boolean(room.peer);
     const li = document.createElement("li");
     const btn = document.createElement("button");
     btn.type = "button";
@@ -1192,25 +1754,45 @@ function updateRoomList(rooms) {
       btn.setAttribute("aria-current", "true");
     }
 
+    if (isDm && room.peer) {
+      const avWrap = document.createElement("span");
+      avWrap.className = "avatar-status-wrap";
+      avWrap.setAttribute("aria-hidden", "true");
+
+      const av = document.createElement("span");
+      av.className = "avatar avatar-44";
+      renderAvatar(av, room.peer.username);
+      avWrap.appendChild(av);
+
+      if (isUserOnline(room.peer.username)) {
+        const dot = document.createElement("span");
+        dot.className = "avatar-presence-dot";
+        avWrap.appendChild(dot);
+      }
+      btn.appendChild(avWrap);
+    } else {
+      const iconSpan = document.createElement("span");
+      iconSpan.className = "room-btn-icon";
+      iconSpan.setAttribute("aria-hidden", "true");
+      iconSpan.textContent = "#";
+      btn.appendChild(iconSpan);
+    }
+
+    const body = document.createElement("span");
+    body.className = "room-btn-body";
+
+    const topRow = document.createElement("span");
+    topRow.className = "room-btn-top-row";
+
     const nameSpan = document.createElement("span");
     nameSpan.className = "room-btn-name";
-    nameSpan.textContent = `#${room.name}`;
-    btn.appendChild(nameSpan);
+    nameSpan.textContent = isDm && room.peer
+      ? resolveDisplayNameRaw(room.peer.username)
+      : `#${room.name}`;
+    topRow.appendChild(nameSpan);
 
     const badges = document.createElement("span");
     badges.className = "room-btn-badges";
-
-    const unread = unreadCounts.get(room.name) || 0;
-    if (unread > 0 && room.name !== currentRoom) {
-      const unreadBadge = document.createElement("span");
-      unreadBadge.className = "room-badge room-badge-unread";
-      unreadBadge.textContent = `+${unread}`;
-      unreadBadge.setAttribute(
-        "aria-label",
-        `${unread} aktivitas belum dibaca`,
-      );
-      badges.appendChild(unreadBadge);
-    }
 
     if (room.hasActivePoll) {
       const pollBadge = document.createElement("span");
@@ -1219,17 +1801,100 @@ function updateRoomList(rooms) {
       badges.appendChild(pollBadge);
     }
 
-    const countBadge = document.createElement("span");
-    countBadge.className = "room-badge room-badge-count";
-    countBadge.textContent = String(room.memberCount);
-    countBadge.setAttribute("aria-label", `${room.memberCount} anggota`);
-    badges.appendChild(countBadge);
+    const unread = unreadCounts.get(room.name) || 0;
+    if (unread > 0 && room.name !== currentRoom) {
+      const unreadBadge = document.createElement("span");
+      unreadBadge.className = "room-badge room-badge-unread";
+      unreadBadge.textContent = String(unread);
+      unreadBadge.setAttribute(
+        "aria-label",
+        `${unread} aktivitas belum dibaca`,
+      );
+      badges.appendChild(unreadBadge);
+    }
 
-    btn.appendChild(badges);
+    topRow.appendChild(badges);
+    body.appendChild(topRow);
+
+    const subRow = document.createElement("span");
+    subRow.className = "room-btn-sub-row";
+
+    const subSpan = document.createElement("span");
+    subSpan.className = "room-btn-sub";
+    if (isDm && room.peer) {
+      const online = isUserOnline(room.peer.username);
+      subSpan.textContent = `@${room.peer.username} | ${
+        online ? "Online" : "Offline"
+      }`;
+    } else {
+      subSpan.textContent = room.hasActivePoll
+        ? `${room.memberCount} anggota | Polling aktif`
+        : `${room.memberCount} anggota`;
+    }
+    subRow.appendChild(subSpan);
+
+    body.appendChild(subRow);
+    btn.appendChild(body);
+
     btn.onclick = () => switchToRoom(room.name);
 
     li.appendChild(btn);
     roomList.appendChild(li);
+  }
+}
+
+function renderRoomMediaList() {
+  infoMediaListEl.replaceChildren();
+  const mediaMessages = currentRoomMessages
+    .filter((m) => m.image && m.image.url)
+    .slice()
+    .reverse();
+
+  infoMediaCountEl.textContent = `${mediaMessages.length} gambar`;
+
+  if (mediaMessages.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "info-media-empty";
+    empty.textContent = "Belum ada gambar dibagikan di room ini.";
+    infoMediaListEl.appendChild(empty);
+    return;
+  }
+
+  for (const msg of mediaMessages.slice(0, 12)) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "info-media-card";
+
+    const thumb = document.createElement("img");
+    thumb.className = "info-media-thumb";
+    thumb.src = msg.image.url;
+    thumb.alt = msg.message || `Gambar dari ${resolveDisplayNameRaw(msg.username)}`;
+    thumb.width = 44;
+    thumb.height = 44;
+    btn.appendChild(thumb);
+
+    const meta = document.createElement("span");
+    meta.className = "info-media-meta";
+
+    const title = document.createElement("strong");
+    title.textContent = msg.message || `Gambar oleh ${resolveDisplayNameRaw(msg.username)}`;
+    meta.appendChild(title);
+
+    const details = document.createElement("span");
+    details.textContent =
+      `${formatBytes(msg.image.sizeBytes)} | ${formatTime(msg.timestamp)}`;
+    meta.appendChild(details);
+
+    btn.appendChild(meta);
+    btn.onclick = () => {
+      lightboxImg.src = msg.image.url;
+      lightboxImg.alt = thumb.alt;
+      lightboxCaptionEl.textContent = msg.message ||
+        `Gambar dari ${resolveDisplayNameRaw(msg.username)}`;
+      openModal(lightboxModal, closeLightboxBtn, btn);
+    };
+
+    infoMediaListEl.appendChild(btn);
   }
 }
 
@@ -1244,8 +1909,10 @@ function rerenderCurrentRoomMessages() {
   conversationEl.replaceChildren();
   lastRenderedRef = null;
   jumpLatestBtn.hidden = true;
+  renderRoomMediaList();
 
   if (currentRoomMessages.length === 0) {
+    inChatSearchCountEl.hidden = true;
     setConversationState(
       "Belum ada percakapan di room ini. Kirim pesan pertama untuk memulai diskusi.",
       "empty",
@@ -1253,7 +1920,35 @@ function rerenderCurrentRoomMessages() {
     return;
   }
 
-  for (const msg of currentRoomMessages) {
+  let messagesToRender = currentRoomMessages;
+  if (inChatSearchQuery) {
+    messagesToRender = currentRoomMessages.filter((msg) => {
+      const textMatch = (msg.message || "")
+        .toLowerCase()
+        .includes(inChatSearchQuery);
+      const userMatch = (msg.username || "")
+        .toLowerCase()
+        .includes(inChatSearchQuery);
+      const displayMatch = resolveDisplayNameRaw(msg.username)
+        .toLowerCase()
+        .includes(inChatSearchQuery);
+      return textMatch || userMatch || displayMatch;
+    });
+    inChatSearchCountEl.textContent = `${messagesToRender.length} cocok`;
+    inChatSearchCountEl.hidden = false;
+  } else {
+    inChatSearchCountEl.hidden = true;
+  }
+
+  if (messagesToRender.length === 0) {
+    setConversationState(
+      `Tidak ada pesan yang cocok dengan "${inChatSearchInputEl.value.trim()}".`,
+      "empty",
+    );
+    return;
+  }
+
+  for (const msg of messagesToRender) {
     appendSingleMessage(msg, lastRenderedRef);
   }
 }
@@ -1310,6 +2005,7 @@ function appendSingleMessage(msg, prevRef) {
   const imageBtn = clone.querySelector(".msg-image-btn");
   const imageEl = clone.querySelector(".msg-image");
   const imageMetaEl = clone.querySelector(".msg-image-meta");
+  const pollWrapEl = clone.querySelector(".msg-poll-wrap");
   const bodyEl = clone.querySelector(".message-body");
 
   article.dataset.messageId = msg.id || "";
@@ -1380,6 +2076,14 @@ function appendSingleMessage(msg, prevRef) {
     };
   } else {
     imageWrapEl.hidden = true;
+  }
+
+  if (msg.poll && msg.poll.id) {
+    pollWrapEl.hidden = false;
+    pollWrapEl.dataset.pollId = msg.poll.id;
+    renderInlinePollCard(pollWrapEl, msg.poll);
+  } else {
+    pollWrapEl.hidden = true;
   }
 
   if (msg.message) {
@@ -1493,7 +2197,6 @@ roomForm.onsubmit = (e) => {
   }
   if (socket && socket.readyState === WebSocket.OPEN) {
     socket.send(JSON.stringify({ event: "create-room", room: normalized }));
-    roomForm.reset();
   }
 };
 
@@ -1540,9 +2243,7 @@ menuSendImageBtn.addEventListener("click", () => {
 
 menuCreatePollBtn.addEventListener("click", () => {
   closeAttachMenu(false);
-  clearInlineError(pollErrorEl);
-  updatePollOptionsPreview();
-  openModal(pollModal, pollQuestionInput, attachBtn);
+  openCreatePollModal(attachBtn);
 });
 
 // Client-Side Image Compression (Canvas -> WebP/JPEG)
@@ -1997,7 +2698,9 @@ aliasModal.addEventListener("click", (e) => {
   if (e.target === aliasModal) closeModal(aliasModal);
 });
 manageAliasesBtn.addEventListener("click", () => {
-  closeSidebar(false);
+  if (globalThis.innerWidth < 1280) {
+    closeRightInfoPanel(false);
+  }
   openAliasModal("", manageAliasesBtn);
 });
 
@@ -2036,10 +2739,9 @@ function openProfileModal(opener = document.activeElement) {
   openModal(profileModal, profileDisplayNameInput, opener);
 }
 
-openProfileBtn.addEventListener("click", () => openProfileModal(openProfileBtn));
-sidebarProfileBtn.addEventListener("click", () => {
+openProfileBtn.addEventListener("click", () => {
   closeSidebar(false);
-  openProfileModal(menuToggleBtn);
+  openProfileModal(openProfileBtn);
 });
 closeProfileModalBtn.addEventListener("click", () => closeModal(profileModal));
 cancelProfileBtn.addEventListener("click", () => closeModal(profileModal));
@@ -2167,12 +2869,13 @@ logoutBtn.addEventListener("click", async () => {
   authUsernameInput.focus();
 });
 
-// Poll Modal & Rendering
-function parsePollOptions(raw) {
+// Poll Modal (Dynamic Option Inputs + Reorder + Allow Multiple) & Rendering
+function collectPollOptionsFromInputs() {
+  const inputs = [...pollOptionsListEl.querySelectorAll(".poll-editor-input")];
   const seen = new Set();
   const options = [];
-  for (const part of raw.split(",")) {
-    const cleaned = part.trim();
+  for (const inp of inputs) {
+    const cleaned = inp.value.trim();
     if (!cleaned) continue;
     const key = cleaned.toLowerCase();
     if (!seen.has(key)) {
@@ -2183,27 +2886,139 @@ function parsePollOptions(raw) {
   return options;
 }
 
-function updatePollOptionsPreview() {
-  const options = parsePollOptions(pollOptionsInput.value);
-  pollOptionsPreviewEl.replaceChildren();
-  if (options.length === 0) {
-    pollPreviewWrapEl.hidden = true;
-    return;
-  }
-  pollPreviewWrapEl.hidden = false;
-  for (const opt of options.slice(0, MAX_POLL_OPTIONS)) {
-    const chip = document.createElement("span");
-    chip.className = "poll-chip";
-    chip.textContent = opt;
-    pollOptionsPreviewEl.appendChild(chip);
-  }
+function updatePollOptionCounter() {
+  const options = collectPollOptionsFromInputs();
+  pollOptionCountEl.textContent = `${options.length}/${MAX_POLL_OPTIONS}`;
+}
+
+function createPollOptionRow(initialValue = "") {
+  const row = document.createElement("div");
+  row.className = "poll-editor-row";
+
+  const input = document.createElement("input");
+  input.type = "text";
+  input.className = "poll-editor-input";
+  input.maxLength = 80;
+  input.placeholder = "Tambah opsi...";
+  input.autocomplete = "off";
+  input.value = initialValue;
+  input.setAttribute("aria-label", "Opsi polling");
+
+  const removeBtn = document.createElement("button");
+  removeBtn.type = "button";
+  removeBtn.className = "poll-row-icon-btn";
+  removeBtn.title = "Hapus opsi";
+  removeBtn.setAttribute("aria-label", "Hapus opsi");
+  removeBtn.innerHTML =
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+
+  const moveBtn = document.createElement("button");
+  moveBtn.type = "button";
+  moveBtn.className = "poll-row-icon-btn";
+  moveBtn.title = "Geser urutan opsi ke atas";
+  moveBtn.setAttribute("aria-label", "Geser urutan opsi ke atas");
+  moveBtn.innerHTML =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/></svg>';
+
+  input.addEventListener("input", () => {
+    clearInlineError(pollErrorEl);
+    updatePollOptionCounter();
+    const rows = [...pollOptionsListEl.querySelectorAll(".poll-editor-row")];
+    const isLast = rows[rows.length - 1] === row;
+    if (
+      isLast &&
+      input.value.trim().length > 0 &&
+      rows.length < MAX_POLL_OPTIONS
+    ) {
+      pollOptionsListEl.appendChild(createPollOptionRow(""));
+    }
+    syncPollRowButtons();
+  });
+
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const rows = [...pollOptionsListEl.querySelectorAll(".poll-editor-row")];
+      const idx = rows.indexOf(row);
+      if (idx >= 0 && idx < rows.length - 1) {
+        rows[idx + 1].querySelector(".poll-editor-input")?.focus();
+      } else if (
+        input.value.trim().length > 0 &&
+        rows.length < MAX_POLL_OPTIONS
+      ) {
+        const nextRow = createPollOptionRow("");
+        pollOptionsListEl.appendChild(nextRow);
+        syncPollRowButtons();
+        nextRow.querySelector(".poll-editor-input")?.focus();
+      }
+    }
+  });
+
+  removeBtn.addEventListener("click", () => {
+    const rows = [...pollOptionsListEl.querySelectorAll(".poll-editor-row")];
+    if (rows.length <= 2) {
+      input.value = "";
+      input.focus();
+    } else {
+      row.remove();
+    }
+    updatePollOptionCounter();
+    syncPollRowButtons();
+  });
+
+  moveBtn.addEventListener("click", () => {
+    const prev = row.previousElementSibling;
+    if (prev) {
+      pollOptionsListEl.insertBefore(row, prev);
+      syncPollRowButtons();
+      moveBtn.focus();
+    }
+  });
+
+  row.appendChild(input);
+  row.appendChild(removeBtn);
+  row.appendChild(moveBtn);
+  return row;
+}
+
+function syncPollRowButtons() {
+  const rows = [...pollOptionsListEl.querySelectorAll(".poll-editor-row")];
+  rows.forEach((row, idx) => {
+    const inp = row.querySelector(".poll-editor-input");
+    const btns = row.querySelectorAll(".poll-row-icon-btn");
+    const removeBtn = btns[0];
+    const moveBtn = btns[1];
+    if (inp) {
+      inp.setAttribute("aria-label", `Opsi polling ${idx + 1}`);
+    }
+    if (removeBtn) {
+      const canHide = rows.length <= 2 && !(inp && inp.value.trim());
+      removeBtn.hidden = canHide;
+    }
+    if (moveBtn) {
+      moveBtn.disabled = idx === 0;
+    }
+  });
+}
+
+function resetCreatePollForm() {
+  pollForm.reset();
+  pollAllowMultipleInput.checked = false;
+  pollOptionsListEl.replaceChildren(
+    createPollOptionRow(""),
+    createPollOptionRow(""),
+  );
+  updatePollOptionCounter();
+  syncPollRowButtons();
+}
+
+function openCreatePollModal(opener) {
+  clearInlineError(pollErrorEl);
+  resetCreatePollForm();
+  openModal(pollModal, pollQuestionInput, opener);
 }
 
 pollQuestionInput.addEventListener("input", () => clearInlineError(pollErrorEl));
-pollOptionsInput.addEventListener("input", () => {
-  clearInlineError(pollErrorEl);
-  updatePollOptionsPreview();
-});
 
 function closeCreatePollModal() {
   closeModal(pollModal);
@@ -2221,7 +3036,8 @@ pollForm.onsubmit = (e) => {
   clearInlineError(pollErrorEl);
 
   const question = pollQuestionInput.value.trim();
-  const options = parsePollOptions(pollOptionsInput.value);
+  const options = collectPollOptionsFromInputs();
+  const allowMultiple = pollAllowMultipleInput.checked;
 
   if (!question) {
     showInlineError(pollErrorEl, "Pertanyaan polling tidak boleh kosong.");
@@ -2231,9 +3047,11 @@ pollForm.onsubmit = (e) => {
   if (options.length < 2) {
     showInlineError(
       pollErrorEl,
-      "Masukkan minimal 2 opsi unik yang dipisahkan dengan koma.",
+      "Isi minimal 2 opsi pilihan yang unik.",
     );
-    pollOptionsInput.focus();
+    const firstEmpty = [...pollOptionsListEl.querySelectorAll(".poll-editor-input")]
+      .find((inp) => !inp.value.trim());
+    (firstEmpty || pollOptionsListEl.querySelector(".poll-editor-input"))?.focus();
     return;
   }
   if (options.length > MAX_POLL_OPTIONS) {
@@ -2241,7 +3059,6 @@ pollForm.onsubmit = (e) => {
       pollErrorEl,
       `Maksimal ${MAX_POLL_OPTIONS} opsi per polling.`,
     );
-    pollOptionsInput.focus();
     return;
   }
 
@@ -2251,23 +3068,181 @@ pollForm.onsubmit = (e) => {
         event: "create-poll",
         question,
         options,
+        allowMultiple,
         room: currentRoom,
       }),
     );
-    pollForm.reset();
-    updatePollOptionsPreview();
+    resetCreatePollForm();
     closeCreatePollModal();
   }
 };
 
-function getUserVoteOption(poll) {
-  if (!poll || !poll.votes || !currentUser) return null;
+function getUserVoteOptions(poll) {
+  const chosen = new Set();
+  if (!poll || !poll.votes || !currentUser) return chosen;
   for (const [option, voters] of Object.entries(poll.votes)) {
     if (Array.isArray(voters) && voters.includes(currentUser.username)) {
-      return option;
+      chosen.add(option);
     }
   }
-  return null;
+  return chosen;
+}
+
+function renderInlinePollCard(container, poll) {
+  container.replaceChildren();
+  const userVotes = getUserVoteOptions(poll);
+  const hasVoted = userVotes.size > 0;
+  const isClosed = poll.status === "closed";
+  const showResults = hasVoted || isClosed;
+
+  const counts = poll.options.map((opt) =>
+    Array.isArray(poll.votes[opt]) ? poll.votes[opt].length : 0
+  );
+  const totalVotes = counts.reduce((sum, n) => sum + n, 0);
+  const maxVotes = counts.length > 0 ? Math.max(...counts) : 0;
+
+  const card = document.createElement("div");
+  card.className = "inline-poll-card";
+
+  const head = document.createElement("div");
+  head.className = "inline-poll-head";
+
+  const titleRow = document.createElement("div");
+  titleRow.className = "inline-poll-title-row";
+
+  const qEl = document.createElement("strong");
+  qEl.className = "inline-poll-question";
+  qEl.textContent = poll.question;
+  titleRow.appendChild(qEl);
+
+  const badge = document.createElement("span");
+  badge.className = isClosed
+    ? "poll-status-badge poll-status-closed"
+    : "poll-status-badge poll-status-open";
+  badge.textContent = isClosed ? "Ditutup" : "Polling";
+  titleRow.appendChild(badge);
+  head.appendChild(titleRow);
+
+  const meta = document.createElement("span");
+  meta.className = "inline-poll-meta";
+  const modeLabel = poll.allowMultiple ? "Pilih satu atau lebih" : "Pilih satu";
+  meta.textContent = `${modeLabel} | ${totalVotes} suara`;
+  head.appendChild(meta);
+
+  card.appendChild(head);
+
+  const optionsWrap = document.createElement("div");
+  optionsWrap.className = "inline-poll-options";
+
+  for (const option of poll.options) {
+    const voters = Array.isArray(poll.votes[option]) ? poll.votes[option] : [];
+    const voteCount = voters.length;
+    const percentage = totalVotes > 0
+      ? Math.round((voteCount / totalVotes) * 100)
+      : 0;
+    const isChosen = userVotes.has(option);
+    const isWinner = isClosed && maxVotes > 0 && voteCount === maxVotes;
+
+    const item = document.createElement("div");
+    item.className = "poll-option-item";
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "inline-poll-option-btn";
+    if (isChosen) {
+      btn.classList.add("poll-option-selected");
+      btn.setAttribute("aria-pressed", "true");
+    } else {
+      btn.setAttribute("aria-pressed", "false");
+    }
+    if (isWinner) {
+      btn.classList.add("poll-option-winner");
+    }
+    btn.disabled = isClosed;
+
+    if (showResults) {
+      const bar = document.createElement("span");
+      bar.className = "poll-progress-bar";
+      bar.style.width = `${percentage}%`;
+      bar.setAttribute("aria-hidden", "true");
+      btn.appendChild(bar);
+    }
+
+    const tags = [];
+    if (isChosen) tags.push("[Pilihan Anda]");
+    if (isWinner) tags.push("[Terbanyak]");
+
+    const labelSpan = document.createElement("span");
+    labelSpan.className = "poll-option-label";
+    labelSpan.textContent = tags.length > 0
+      ? `${option} ${tags.join(" ")}`
+      : option;
+
+    const countSpan = document.createElement("span");
+    countSpan.className = "poll-option-count";
+    countSpan.textContent = showResults
+      ? `${voteCount} (${percentage}%)`
+      : `${voteCount}`;
+
+    btn.appendChild(labelSpan);
+    btn.appendChild(countSpan);
+
+    btn.onclick = () => {
+      if (
+        isClosed ||
+        (!poll.allowMultiple && isChosen) ||
+        !socket ||
+        socket.readyState !== WebSocket.OPEN
+      ) {
+        return;
+      }
+      socket.send(
+        JSON.stringify({
+          event: "vote",
+          option,
+          room: currentRoom,
+          pollId: poll.id,
+        }),
+      );
+    };
+
+    item.appendChild(btn);
+
+    if (voters.length > 0) {
+      const voterList = document.createElement("small");
+      voterList.className = "poll-voters";
+      const displayVoters = voters.map((v) => resolveDisplayNameRaw(v));
+      voterList.textContent = `Pemilih: ${displayVoters.join(", ")}`;
+      item.appendChild(voterList);
+    }
+
+    optionsWrap.appendChild(item);
+  }
+
+  card.appendChild(optionsWrap);
+
+  if (!isClosed && currentUser && poll.createdBy === currentUser.username) {
+    const footer = document.createElement("div");
+    footer.className = "inline-poll-footer";
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "inline-poll-close-btn";
+    closeBtn.textContent = "Tutup Polling";
+    closeBtn.onclick = () => {
+      if (!socket || socket.readyState !== WebSocket.OPEN) return;
+      socket.send(
+        JSON.stringify({
+          event: "close-poll",
+          room: currentRoom,
+          pollId: poll.id,
+        }),
+      );
+    };
+    footer.appendChild(closeBtn);
+    card.appendChild(footer);
+  }
+
+  container.appendChild(card);
 }
 
 function renderPoll(poll) {
@@ -2277,8 +3252,8 @@ function renderPoll(poll) {
     isPollCollapsed = globalThis.innerWidth < 640;
   }
 
-  const userVote = getUserVoteOption(poll);
-  const hasVoted = userVote !== null;
+  const userVotes = getUserVoteOptions(poll);
+  const hasVoted = userVotes.size > 0;
   const isClosed = poll.status === "closed";
   const showResults = hasVoted || isClosed;
 
@@ -2318,8 +3293,9 @@ function renderPoll(poll) {
 
   const meta = document.createElement("span");
   meta.className = "poll-meta";
+  const modeLabel = poll.allowMultiple ? "Multi-pilih" : "1 pilihan";
   meta.textContent =
-    `Oleh ${resolveDisplayNameRaw(poll.createdBy)} | ${totalVotes} suara`;
+    `Oleh ${resolveDisplayNameRaw(poll.createdBy)} | ${modeLabel} | ${totalVotes} suara`;
 
   titleGroup.appendChild(questionRow);
   titleGroup.appendChild(meta);
@@ -2358,10 +3334,12 @@ function renderPoll(poll) {
     const body = document.createElement("div");
     body.className = "poll-body";
 
-    if (!isClosed && hasVoted) {
+    if (!isClosed && (hasVoted || poll.allowMultiple)) {
       const hint = document.createElement("p");
       hint.className = "poll-hint";
-      hint.textContent = "Klik opsi lain jika ingin mengubah pilihan Anda.";
+      hint.textContent = poll.allowMultiple
+        ? "Pilih satu atau lebih opsi. Klik lagi untuk membatalkan pilihan."
+        : "Klik opsi lain jika ingin mengubah pilihan Anda.";
       body.appendChild(hint);
     }
 
@@ -2374,7 +3352,7 @@ function renderPoll(poll) {
       const percentage = totalVotes > 0
         ? Math.round((voteCount / totalVotes) * 100)
         : 0;
-      const isChosen = option === userVote;
+      const isChosen = userVotes.has(option);
       const isWinner = isClosed && maxVotes > 0 && voteCount === maxVotes;
 
       const optionWrap = document.createElement("div");
@@ -2424,7 +3402,7 @@ function renderPoll(poll) {
       btn.onclick = () => {
         if (
           isClosed ||
-          isChosen ||
+          (!poll.allowMultiple && isChosen) ||
           !socket ||
           socket.readyState !== WebSocket.OPEN
         ) {
@@ -2466,6 +3444,8 @@ document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       if (openModalEl === imageModal) {
         closeImageSendModal();
+      } else if (openModalEl === roomModal) {
+        closeCreateRoomModal();
       } else if (openModalEl === pollModal) {
         closeCreatePollModal();
       } else {
@@ -2481,8 +3461,12 @@ document.addEventListener("keydown", (event) => {
 
   if (!attachMenuEl.hidden) {
     closeAttachMenu(true);
+  } else if (!inChatSearchBarEl.hidden) {
+    closeInChatSearch(true);
   } else if (!replyBarEl.hidden) {
     clearReplyBar();
+  } else if (rightInfoPanelEl.classList.contains("open")) {
+    closeRightInfoPanel(true);
   } else if (sidebarEl.classList.contains("open")) {
     closeSidebar(true);
   }

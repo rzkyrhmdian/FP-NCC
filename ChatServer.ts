@@ -26,6 +26,7 @@ export type Poll = {
   question: string;
   options: string[];
   votes: Record<string, string[]>;
+  allowMultiple?: boolean;
   votedUsers: Set<string>;
   createdBy: string;
   room: string;
@@ -45,12 +46,15 @@ export type ChatMessage = {
   type: "chat" | "system";
   image?: MessageImage;
   replyTo?: MessageReplyRef;
+  poll?: SerializedPoll;
 };
 
 export type RoomSummary = {
   name: string;
+  kind: "group" | "dm";
   memberCount: number;
   hasActivePoll: boolean;
+  peer?: PublicUserProfile;
 };
 
 export type UserSummary = {
@@ -69,6 +73,8 @@ export type ServerStats = {
 
 type Room = {
   name: string;
+  kind: "group" | "dm";
+  participants?: string[];
   members: Set<string>;
   typingUsers: Set<string>;
   poll: Poll | null;
@@ -160,6 +166,7 @@ export default class ChatServer {
       "global",
       {
         name: "global",
+        kind: "group",
         members: new Set(),
         typingUsers: new Set(),
         poll: null,
@@ -202,11 +209,14 @@ export default class ChatServer {
     if (!Array.isArray(saved.rooms)) return;
 
     for (const savedRoom of saved.rooms) {
-      if (
-        !savedRoom ||
-        typeof savedRoom.name !== "string" ||
-        !ROOM_NAME_PATTERN.test(savedRoom.name)
-      ) {
+      if (!savedRoom || typeof savedRoom.name !== "string") {
+        continue;
+      }
+      const isPersistedDm = savedRoom.kind === "dm" &&
+        savedRoom.name.startsWith("dm:") &&
+        Array.isArray(savedRoom.participants) &&
+        savedRoom.participants.length === 2;
+      if (!isPersistedDm && !ROOM_NAME_PATTERN.test(savedRoom.name)) {
         continue;
       }
 
@@ -235,6 +245,10 @@ export default class ChatServer {
               }
               : undefined;
 
+            const hydratedMsgPoll = m.poll
+              ? this.hydrateSerializedPoll(m.poll, savedRoom.name)
+              : null;
+
             return {
               id: typeof m.id === "string" && m.id ? m.id : crypto.randomUUID(),
               username: m.username,
@@ -244,53 +258,26 @@ export default class ChatServer {
               type: m.type === "system" ? "system" : "chat",
               ...(img ? { image: img } : {}),
               ...(replyTo ? { replyTo } : {}),
+              ...(hydratedMsgPoll ? { poll: hydratedMsgPoll } : {}),
             };
           })
         : [];
 
-      let hydratedPoll: Poll | null = null;
-      if (
-        savedRoom.poll &&
-        typeof savedRoom.poll.id === "string" &&
-        typeof savedRoom.poll.question === "string" &&
-        Array.isArray(savedRoom.poll.options) &&
-        savedRoom.poll.options.length >= 2
-      ) {
-        const votedUsers = new Set<string>();
-        const normalizedVotes: Record<string, string[]> = {};
-        for (const opt of savedRoom.poll.options) {
-          const voters = Array.isArray(savedRoom.poll.votes?.[opt])
-            ? savedRoom.poll.votes[opt].filter(
-              (v): v is string => typeof v === "string",
-            )
-            : [];
-          normalizedVotes[opt] = voters;
-          for (const voter of voters) {
-            votedUsers.add(voter);
-          }
-        }
-        hydratedPoll = {
-          id: savedRoom.poll.id,
-          question: savedRoom.poll.question,
-          options: [...savedRoom.poll.options],
-          votes: normalizedVotes,
-          votedUsers,
-          createdBy: typeof savedRoom.poll.createdBy === "string"
-            ? savedRoom.poll.createdBy
-            : "Unknown",
-          room: savedRoom.name,
-          status: savedRoom.poll.status === "closed" ? "closed" : "open",
-          createdAt: typeof savedRoom.poll.createdAt === "number"
-            ? savedRoom.poll.createdAt
-            : Date.now(),
-          ...(typeof savedRoom.poll.closedAt === "number"
-            ? { closedAt: savedRoom.poll.closedAt }
-            : {}),
-        };
-      }
+      const hydratedPoll: Poll | null = savedRoom.poll
+        ? this.hydratePoll(savedRoom.poll, savedRoom.name)
+        : null;
+
+      const isDm = savedRoom.kind === "dm" &&
+        Array.isArray(savedRoom.participants) &&
+        savedRoom.participants.length === 2;
+      const participants = isDm
+        ? savedRoom.participants!.filter((p): p is string => typeof p === "string")
+        : undefined;
 
       this.rooms.set(savedRoom.name, {
         name: savedRoom.name,
+        kind: isDm && participants?.length === 2 ? "dm" : "group",
+        ...(isDm && participants?.length === 2 ? { participants } : {}),
         members: new Set(),
         typingUsers: new Set(),
         poll: hydratedPoll,
@@ -301,6 +288,7 @@ export default class ChatServer {
     if (!this.rooms.has("global")) {
       this.rooms.set("global", {
         name: "global",
+        kind: "group",
         members: new Set(),
         typingUsers: new Set(),
         poll: null,
@@ -309,10 +297,67 @@ export default class ChatServer {
     }
   }
 
+  private hydrateSerializedPoll(
+    raw: PersistedPoll,
+    roomName: string,
+  ): SerializedPoll | null {
+    const poll = this.hydratePoll(raw, roomName);
+    return poll ? this.serializePoll(poll) : null;
+  }
+
+  private hydratePoll(raw: PersistedPoll, roomName: string): Poll | null {
+    if (
+      !raw ||
+      typeof raw.id !== "string" ||
+      typeof raw.question !== "string" ||
+      !Array.isArray(raw.options) ||
+      raw.options.length < 2
+    ) {
+      return null;
+    }
+    const votedUsers = new Set<string>();
+    const normalizedVotes: Record<string, string[]> = {};
+    for (const opt of raw.options) {
+      const voters = Array.isArray(raw.votes?.[opt])
+        ? raw.votes[opt].filter((v): v is string => typeof v === "string")
+        : [];
+      normalizedVotes[opt] = voters;
+      for (const voter of voters) {
+        votedUsers.add(voter);
+      }
+    }
+    return {
+      id: raw.id,
+      question: raw.question,
+      options: [...raw.options],
+      votes: normalizedVotes,
+      votedUsers,
+      ...(raw.allowMultiple ? { allowMultiple: true } : {}),
+      createdBy: typeof raw.createdBy === "string" ? raw.createdBy : "Unknown",
+      room: roomName,
+      status: raw.status === "closed" ? "closed" : "open",
+      createdAt: typeof raw.createdAt === "number" ? raw.createdAt : Date.now(),
+      ...(typeof raw.closedAt === "number" ? { closedAt: raw.closedAt } : {}),
+    };
+  }
+
+  private canAccessRoom(username: string, room: Room | undefined): boolean {
+    if (!room) return false;
+    if (room.kind !== "dm") return true;
+    return Boolean(room.participants?.includes(username));
+  }
+
+  private roomHasOpenPoll(room: Room): boolean {
+    if (room.messages.some((m) => m.poll && m.poll.status === "open")) {
+      return true;
+    }
+    return Boolean(room.poll && room.poll.status === "open");
+  }
+
   public getStats(): ServerStats {
     let activePolls = 0;
     for (const room of this.rooms.values()) {
-      if (room.poll && room.poll.status === "open") {
+      if (this.roomHasOpenPoll(room)) {
         activePolls += 1;
       }
     }
@@ -428,7 +473,7 @@ export default class ChatServer {
 
       this.broadcastUsers();
       this.broadcastRooms();
-      this.sendRoomState(socket, "global");
+      this.sendRoomState(socket, "global", username);
       if (!existingKey) {
         const display = this.resolvePublicName(username);
         this.broadcastSystemMessage(
@@ -594,14 +639,20 @@ export default class ChatServer {
         this.clearTyping(username, room);
 
         const roomObj = this.rooms.get(room);
+        if (!this.canAccessRoom(username, roomObj)) {
+          return;
+        }
         let replyTo: MessageReplyRef | undefined;
         if (typeof data.replyToId === "string" && data.replyToId && roomObj) {
           const target = roomObj.messages.find((m) => m.id === data.replyToId);
           if (target) {
+            const previewText = target.poll
+              ? `[Polling] ${target.poll.question}`
+              : target.message;
             replyTo = {
               id: target.id,
               username: target.username,
-              preview: target.message.slice(0, 120),
+              preview: previewText.slice(0, 120),
               ...(target.image ? { hasImage: true } : {}),
             };
           }
@@ -664,6 +715,7 @@ export default class ChatServer {
 
         this.rooms.set(normalized, {
           name: normalized,
+          kind: "group",
           members: new Set(),
           typingUsers: new Set(),
           poll: null,
@@ -681,51 +733,123 @@ export default class ChatServer {
         break;
       }
 
-      case "switch-room": {
-        if (typeof data.room !== "string" || !this.rooms.has(data.room)) {
+      case "start-dm": {
+        if (typeof data.targetUsername !== "string") {
+          return;
+        }
+        const rawTarget = data.targetUsername.trim().replace(/^@/, "");
+        const target = this.authService ? rawTarget.toLowerCase() : rawTarget;
+        if (!target) {
           this.sendError(
             username,
-            "ROOM_NOT_FOUND",
-            "Room tujuan tidak ditemukan.",
+            "INVALID_DM_TARGET",
+            "Masukkan username pengguna tujuan terlebih dahulu.",
           );
           return;
         }
-        const prevRoom = this.userRooms.get(username);
-        if (prevRoom && prevRoom !== data.room) {
-          this.clearTyping(username, prevRoom);
-          this.rooms.get(prevRoom)?.members.delete(username);
+        if (target === username) {
+          this.sendError(
+            username,
+            "INVALID_DM_TARGET",
+            "Tidak dapat memulai chat personal dengan akun Anda sendiri.",
+          );
+          return;
         }
 
-        this.userRooms.set(username, data.room);
-        this.rooms.get(data.room)?.members.add(username);
+        const targetExists = this.authService
+          ? Boolean(this.authService.getAllPublicProfiles()[target])
+          : this.connectedClients.has(target);
+        if (!targetExists) {
+          this.sendError(
+            username,
+            "USER_NOT_FOUND",
+            `Pengguna @${target} tidak ditemukan.`,
+          );
+          return;
+        }
+
+        const pair = [username, target].sort();
+        const dmRoomName = `dm:${pair[0]}__${pair[1]}`;
+        if (!this.rooms.has(dmRoomName)) {
+          this.rooms.set(dmRoomName, {
+            name: dmRoomName,
+            kind: "dm",
+            participants: pair,
+            members: new Set(),
+            typingUsers: new Set(),
+            poll: null,
+            messages: [],
+          });
+          this.schedulePersist();
+          this.broadcastRooms();
+        }
 
         const socket = this.connectedClients.get(username);
-        if (socket) {
-          this.sendRoomState(socket, data.room);
-        }
-
-        if (prevRoom && prevRoom !== data.room) {
-          this.broadcastRooms();
-          this.broadcastUsers();
-          const display = this.resolvePublicName(username);
-          this.broadcastSystemMessage(
-            prevRoom,
-            `${display} pindah ke room #${data.room}`,
-          );
-          this.broadcastSystemMessage(
-            data.room,
-            `${display} bergabung ke room #${data.room}`,
+        if (socket && socket.readyState === WS_OPEN) {
+          socket.send(
+            JSON.stringify({ event: "dm-ready", room: dmRoomName }),
           );
         }
         break;
       }
 
+      case "switch-room": {
+        const targetRoomName = typeof data.room === "string" ? data.room : "";
+        const targetRoom = targetRoomName
+          ? this.rooms.get(targetRoomName)
+          : undefined;
+        if (!targetRoom || !this.canAccessRoom(username, targetRoom)) {
+          this.sendError(
+            username,
+            "ROOM_NOT_FOUND",
+            "Room tujuan tidak ditemukan atau tidak dapat diakses.",
+          );
+          return;
+        }
+        const prevRoom = this.userRooms.get(username);
+        const prevRoomObj = prevRoom ? this.rooms.get(prevRoom) : undefined;
+        if (prevRoom && prevRoom !== targetRoomName) {
+          this.clearTyping(username, prevRoom);
+          prevRoomObj?.members.delete(username);
+        }
+
+        this.userRooms.set(username, targetRoomName);
+        targetRoom.members.add(username);
+
+        const socket = this.connectedClients.get(username);
+        if (socket) {
+          this.sendRoomState(socket, targetRoomName, username);
+        }
+
+        if (prevRoom && prevRoom !== targetRoomName) {
+          this.broadcastRooms();
+          this.broadcastUsers();
+          const display = this.resolvePublicName(username);
+          if (prevRoomObj && prevRoomObj.kind !== "dm" && targetRoom.kind !== "dm") {
+            this.broadcastSystemMessage(
+              prevRoom,
+              `${display} pindah ke room #${targetRoomName}`,
+            );
+          }
+          if (targetRoom.kind !== "dm") {
+            this.broadcastSystemMessage(
+              targetRoomName,
+              `${display} bergabung ke room #${targetRoomName}`,
+            );
+          }
+        }
+        break;
+      }
+
       case "create-poll": {
+        const targetRoomObj = typeof data.room === "string"
+          ? this.rooms.get(data.room)
+          : undefined;
         if (
           typeof data.question !== "string" ||
           !Array.isArray(data.options) ||
-          typeof data.room !== "string" ||
-          !this.rooms.has(data.room)
+          !targetRoomObj ||
+          !this.canAccessRoom(username, targetRoomObj)
         ) {
           this.sendError(
             username,
@@ -775,28 +899,49 @@ export default class ChatServer {
           return;
         }
 
-        const targetRoomObj = this.rooms.get(data.room)!;
+        const allowMultiple = Boolean(data.allowMultiple);
+        const now = Date.now();
         const newPoll: Poll = {
           id: crypto.randomUUID(),
           question,
           options,
           votes: Object.fromEntries(options.map((opt) => [opt, []])),
+          ...(allowMultiple ? { allowMultiple: true } : {}),
           createdBy: username,
-          room: data.room,
+          room: targetRoomObj.name,
           votedUsers: new Set(),
           status: "open",
-          createdAt: Date.now(),
+          createdAt: now,
         };
+        const serializedPoll = this.serializePoll(newPoll);
         targetRoomObj.poll = newPoll;
+
+        const pollMsg: ChatMessage = {
+          id: crypto.randomUUID(),
+          username,
+          message: "",
+          room: targetRoomObj.name,
+          timestamp: now,
+          type: "chat",
+          poll: serializedPoll,
+        };
+        targetRoomObj.messages.push(pollMsg);
+        if (targetRoomObj.messages.length > MAX_ROOM_MESSAGES) {
+          targetRoomObj.messages.shift();
+        }
         this.schedulePersist();
 
-        this.broadcastToRoom(data.room, {
+        this.broadcastToRoom(targetRoomObj.name, {
+          event: "send-message",
+          ...pollMsg,
+        });
+        this.broadcastToRoom(targetRoomObj.name, {
           event: "poll-created",
-          poll: this.serializePoll(newPoll),
-          room: data.room,
+          poll: serializedPoll,
+          room: targetRoomObj.name,
         });
         this.broadcastRooms();
-        this.broadcastRoomActivity(data.room, username);
+        this.broadcastRoomActivity(targetRoomObj.name, username);
         break;
       }
 
@@ -805,11 +950,31 @@ export default class ChatServer {
           return;
         }
         const roomObj = this.rooms.get(data.room);
-        const poll = roomObj?.poll;
-        if (!poll || !poll.options.includes(data.option)) {
+        if (!roomObj || !this.canAccessRoom(username, roomObj)) {
           return;
         }
-        if (poll.status === "closed") {
+
+        const requestedPollId = typeof data.pollId === "string" && data.pollId
+          ? data.pollId
+          : null;
+        let targetMsg: ChatMessage | undefined;
+        for (let i = roomObj.messages.length - 1; i >= 0; i--) {
+          const m = roomObj.messages[i];
+          if (m.poll && (!requestedPollId || m.poll.id === requestedPollId)) {
+            targetMsg = m;
+            break;
+          }
+        }
+
+        const pollObj: SerializedPoll | null = targetMsg?.poll ??
+          (roomObj.poll && (!requestedPollId || roomObj.poll.id === requestedPollId)
+            ? this.serializePoll(roomObj.poll)
+            : null);
+
+        if (!pollObj || !pollObj.options.includes(data.option)) {
+          return;
+        }
+        if (pollObj.status === "closed") {
           this.sendError(
             username,
             "POLL_CLOSED",
@@ -818,31 +983,57 @@ export default class ChatServer {
           return;
         }
 
-        let currentChoice: string | null = null;
-        for (const [opt, voters] of Object.entries(poll.votes)) {
-          if (voters.includes(username)) {
-            currentChoice = opt;
-            break;
+        if (pollObj.allowMultiple) {
+          const alreadyVotedOption = pollObj.votes[data.option].includes(username);
+          if (alreadyVotedOption) {
+            pollObj.votes[data.option] = pollObj.votes[data.option].filter(
+              (v) => v !== username,
+            );
+          } else {
+            pollObj.votes[data.option].push(username);
+          }
+        } else {
+          let currentChoice: string | null = null;
+          for (const [opt, voters] of Object.entries(pollObj.votes)) {
+            if (voters.includes(username)) {
+              currentChoice = opt;
+              break;
+            }
+          }
+
+          if (currentChoice === data.option) {
+            return;
+          }
+
+          if (currentChoice !== null) {
+            pollObj.votes[currentChoice] = pollObj.votes[currentChoice].filter(
+              (v) => v !== username,
+            );
+          }
+
+          pollObj.votes[data.option].push(username);
+        }
+
+        if (targetMsg) {
+          targetMsg.poll = pollObj;
+        }
+        if (roomObj.poll && roomObj.poll.id === pollObj.id) {
+          roomObj.poll.votes = pollObj.votes;
+          const hasAnyVote = Object.values(pollObj.votes).some((voters) =>
+            voters.includes(username)
+          );
+          if (hasAnyVote) {
+            roomObj.poll.votedUsers.add(username);
+          } else {
+            roomObj.poll.votedUsers.delete(username);
           }
         }
 
-        if (currentChoice === data.option) {
-          return;
-        }
-
-        if (currentChoice !== null) {
-          poll.votes[currentChoice] = poll.votes[currentChoice].filter(
-            (v) => v !== username,
-          );
-        }
-
-        poll.votes[data.option].push(username);
-        poll.votedUsers.add(username);
         this.schedulePersist();
 
         this.broadcastToRoom(data.room, {
           event: "poll-updated",
-          poll: this.serializePoll(poll),
+          poll: pollObj,
           room: data.room,
         });
         break;
@@ -853,11 +1044,31 @@ export default class ChatServer {
           return;
         }
         const roomObj = this.rooms.get(data.room);
-        const poll = roomObj?.poll;
-        if (!poll || poll.status === "closed") {
+        if (!roomObj || !this.canAccessRoom(username, roomObj)) {
           return;
         }
-        if (poll.createdBy !== username) {
+
+        const requestedPollId = typeof data.pollId === "string" && data.pollId
+          ? data.pollId
+          : null;
+        let targetMsg: ChatMessage | undefined;
+        for (let i = roomObj.messages.length - 1; i >= 0; i--) {
+          const m = roomObj.messages[i];
+          if (m.poll && (!requestedPollId || m.poll.id === requestedPollId)) {
+            targetMsg = m;
+            break;
+          }
+        }
+
+        const pollObj: SerializedPoll | null = targetMsg?.poll ??
+          (roomObj.poll && (!requestedPollId || roomObj.poll.id === requestedPollId)
+            ? this.serializePoll(roomObj.poll)
+            : null);
+
+        if (!pollObj || pollObj.status === "closed") {
+          return;
+        }
+        if (pollObj.createdBy !== username) {
           this.sendError(
             username,
             "FORBIDDEN",
@@ -866,13 +1077,22 @@ export default class ChatServer {
           return;
         }
 
-        poll.status = "closed";
-        poll.closedAt = Date.now();
+        pollObj.status = "closed";
+        pollObj.closedAt = Date.now();
+
+        if (targetMsg) {
+          targetMsg.poll = pollObj;
+        }
+        if (roomObj.poll && roomObj.poll.id === pollObj.id) {
+          roomObj.poll.status = "closed";
+          roomObj.poll.closedAt = pollObj.closedAt;
+        }
+
         this.schedulePersist();
 
         this.broadcastToRoom(data.room, {
           event: "poll-updated",
-          poll: this.serializePoll(poll),
+          poll: pollObj,
           room: data.room,
         });
         this.broadcastRooms();
@@ -900,6 +1120,8 @@ export default class ChatServer {
       version: 2,
       rooms: [...this.rooms.values()].map((room) => ({
         name: room.name,
+        ...(room.kind === "dm" ? { kind: "dm" as const } : {}),
+        ...(room.participants ? { participants: room.participants } : {}),
         poll: room.poll ? this.serializePoll(room.poll) : null,
         messages: room.messages,
       })),
@@ -908,21 +1130,45 @@ export default class ChatServer {
     return this.storage.save(state);
   }
 
-  private sendRoomState(socket: ManagedSocket, roomName: string): void {
+  private resolvePeerProfile(room: Room, viewer: string): PublicUserProfile | undefined {
+    if (room.kind !== "dm" || !room.participants) return undefined;
+    const peerUsername = room.participants.find((p) => p !== viewer);
+    if (!peerUsername) return undefined;
+    if (this.authService) {
+      return this.authService.getPublicProfile(peerUsername);
+    }
+    return {
+      username: peerUsername,
+      displayName: peerUsername,
+      avatarUrl: null,
+      avatarColor: "#334155",
+    };
+  }
+
+  private sendRoomState(
+    socket: ManagedSocket,
+    roomName: string,
+    viewerUsername?: string,
+  ): void {
     const room = this.rooms.get(roomName);
     if (!room || socket.readyState !== WS_OPEN) return;
 
     const profiles: Record<string, PublicUserProfile> = this.authService
       ? this.authService.getAllPublicProfiles()
       : {};
+    const peer = viewerUsername
+      ? this.resolvePeerProfile(room, viewerUsername)
+      : undefined;
 
     socket.send(
       JSON.stringify({
         event: "room-state",
         room: roomName,
+        roomKind: room.kind,
+        ...(peer ? { peer } : {}),
         messages: room.messages,
         poll: room.poll ? this.serializePoll(room.poll) : null,
-        memberCount: room.members.size,
+        memberCount: room.kind === "dm" ? 2 : room.members.size,
         profiles,
       }),
     );
@@ -933,6 +1179,7 @@ export default class ChatServer {
       id: poll.id,
       question: poll.question,
       options: poll.options,
+      ...(poll.allowMultiple ? { allowMultiple: true } : {}),
       createdBy: poll.createdBy,
       votes: poll.votes,
       room: poll.room,
@@ -958,8 +1205,11 @@ export default class ChatServer {
     this.broadcastUsers();
     this.broadcastRooms();
     if (room) {
-      const display = this.resolvePublicName(username);
-      this.broadcastSystemMessage(room, `${display} keluar dari chat`);
+      const roomObj = this.rooms.get(room);
+      if (roomObj && roomObj.kind !== "dm") {
+        const display = this.resolvePublicName(username);
+        this.broadcastSystemMessage(room, `${display} keluar dari chat`);
+      }
     }
     console.log(`Client ${username} disconnected`);
   }
@@ -977,30 +1227,44 @@ export default class ChatServer {
   }
 
   private broadcastRooms(): void {
-    const rooms: RoomSummary[] = [...this.rooms.values()].map((room) => ({
-      name: room.name,
-      memberCount: room.members.size,
-      hasActivePoll: Boolean(room.poll && room.poll.status === "open"),
-    }));
-    this.broadcast({ event: "update-rooms", rooms });
+    for (const [viewer, client] of this.connectedClients.entries()) {
+      if (client.readyState !== WS_OPEN) continue;
+      const rooms: RoomSummary[] = [];
+      for (const room of this.rooms.values()) {
+        if (!this.canAccessRoom(viewer, room)) continue;
+        const peer = this.resolvePeerProfile(room, viewer);
+        rooms.push({
+          name: room.name,
+          kind: room.kind,
+          memberCount: room.kind === "dm" ? 2 : room.members.size,
+          hasActivePoll: this.roomHasOpenPoll(room),
+          ...(peer ? { peer } : {}),
+        });
+      }
+      client.send(JSON.stringify({ event: "update-rooms", rooms }));
+    }
   }
 
   private broadcastUsers(): void {
     const usernames = [...this.connectedClients.keys()];
     const users: UserSummary[] = usernames.map((username) => {
       const profile = this.authService?.getPublicProfile(username);
+      const activeRoomName = this.userRooms.get(username) || "global";
+      const activeRoom = this.rooms.get(activeRoomName);
       return {
         username,
         displayName: profile?.displayName ?? username,
         avatarUrl: profile?.avatarUrl ?? null,
         avatarColor: profile?.avatarColor ?? "#334155",
-        room: this.userRooms.get(username) || "global",
+        room: activeRoom?.kind === "dm" ? "" : activeRoomName,
       };
     });
     this.broadcast({ event: "update-users", usernames, users });
   }
 
   private broadcastRoomActivity(room: string, sender: string): void {
+    const roomObj = this.rooms.get(room);
+    if (!roomObj) return;
     const payload = JSON.stringify({
       event: "room-activity",
       room,
@@ -1010,6 +1274,7 @@ export default class ChatServer {
       if (
         username !== sender &&
         this.userRooms.get(username) !== room &&
+        this.canAccessRoom(username, roomObj) &&
         client.readyState === WS_OPEN
       ) {
         client.send(payload);
