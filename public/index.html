@@ -31,7 +31,7 @@
 
       <p class="auth-desc">
         Aplikasi chat multi-room dan polling real-time dengan gerbang kata sandi halaman,
-        login akun, nama kontak khusus, foto profil, kirim gambar terkompresi, dan balas pesan.
+        login akun, nama kontak kustom, foto profil, kirim gambar terkompresi, dan balas pesan.
       </p>
 
       <p class="auth-steps-heading">Alur Akses</p>
@@ -89,7 +89,19 @@
               <input type="password" id="gate-password" placeholder="Masukkan kata sandi halaman"
                 autocomplete="current-password" required />
               <button type="button" id="toggle-gate-pw" class="pw-toggle-btn" aria-pressed="false">
-                Tampilkan
+                <svg class="pw-eye-show" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <svg class="pw-eye-hide" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                  <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                  <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                  <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                  <line x1="2" x2="22" y1="2" y2="22" />
+                </svg>
+                <span class="pw-toggle-text">Tampilkan</span>
               </button>
             </div>
           </div>
@@ -123,7 +135,7 @@
       </div>
 
       <p class="auth-desc">
-        Gunakan akun Anda untuk menyimpan foto profil serta daftar nama khusus pengguna lain yang
+        Gunakan akun Anda untuk menyimpan foto profil serta daftar nama kustom pengguna lain yang
         hanya terlihat di akun Anda sendiri.
       </p>
 
@@ -188,19 +200,19 @@
         <h2 id="auth-title">Masuk ke Akun Anda</h2>
         <p id="auth-subtitle" class="auth-card-desc">
           Gunakan username dan kata sandi akun untuk sinkronisasi foto profil serta daftar nama
-          khusus Anda.
+          kustom Anda.
         </p>
 
         <form id="auth-form" class="auth-form" novalidate>
           <div class="field-group">
             <label for="auth-username">Username</label>
-            <input type="text" id="auth-username" maxlength="30" placeholder="Contoh: rizky" autocomplete="username"
+            <input type="text" id="auth-username" maxlength="30" placeholder="Contoh: jhondoe" autocomplete="username"
               required />
           </div>
 
           <div id="auth-display-name-group" class="field-group" hidden>
             <label for="auth-display-name">Nama tampilan default (opsional)</label>
-            <input type="text" id="auth-display-name" maxlength="40" placeholder="Contoh: Rizky Rahmadian"
+            <input type="text" id="auth-display-name" maxlength="40" placeholder="Contoh: Jhon Doe"
               autocomplete="name" />
           </div>
 
@@ -210,7 +222,19 @@
               <input type="password" id="auth-password" maxlength="128" placeholder="Minimal 6 karakter"
                 autocomplete="current-password" required />
               <button type="button" id="toggle-auth-pw" class="pw-toggle-btn" aria-pressed="false">
-                Tampilkan
+                <svg class="pw-eye-show" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <svg class="pw-eye-hide" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                  <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                  <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                  <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                  <line x1="2" x2="22" y1="2" y2="22" />
+                </svg>
+                <span class="pw-toggle-text">Tampilkan</span>
               </button>
             </div>
           </div>
@@ -458,7 +482,7 @@
                     </svg>
                   </span>
                   <span class="attach-item-text">
-                    <strong>Kirim Gambar</strong>
+                    <strong>Kirim</strong>
                     <small>JPG, PNG, WebP | Auto-kompresi &gt; 500 KB</small>
                   </span>
                 </button>
@@ -597,9 +621,17 @@
     <div id="alias-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="alias-modal-title" hidden>
       <div class="modal-content modal-wide">
         <div class="modal-header">
-          <h2 id="alias-modal-title">Atur Nama Khusus Pengguna</h2>
-          <button type="button" id="close-alias-modal" class="close" aria-label="Tutup dialog nama khusus">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          <div class="modal-title-wrap">
+            <span class="modal-header-badge" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                  d="M5.25 2.25a3 3 0 0 0-3 3v4.318a3 3 0 0 0 .879 2.121l9.58 9.581c.92.92 2.39 1.186 3.548.428a18.849 18.849 0 0 0 5.441-5.44c.758-1.16.492-2.629-.428-3.548l-9.58-9.581a3 3 0 0 0-2.122-.879H5.25ZM6.375 7.5a1.125 1.125 0 1 0 0-2.25 1.125 1.125 0 0 0 0 2.25Z" />
+              </svg>
+            </span>
+            <h2 id="alias-modal-title">Atur Nama kustom Pengguna</h2>
+          </div>
+          <button type="button" id="close-alias-modal" class="close" aria-label="Tutup dialog nama kustom">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 6 6 18" />
               <path d="m6 6 12 12" />
@@ -608,7 +640,7 @@
         </div>
 
         <div class="privacy-notice">
-          Nama khusus hanya terlihat di akun Anda (<span id="alias-owner-handle">@anda</span>)
+          Nama kustom hanya terlihat di akun Anda (<span id="alias-owner-handle">@anda</span>)
           dan tidak mengubah username asli pengguna lain.
         </div>
 
@@ -622,12 +654,24 @@
 
         <form id="alias-form" class="poll-form" novalidate>
           <div id="alias-select-group" class="field-group" hidden>
-            <label for="alias-target-input">Username target pengguna lain</label>
+            <label for="alias-target-input" class="field-label-with-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                  d="M7.5 6a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0ZM3.751 20.105a8.25 8.25 0 0 1 16.498 0 .75.75 0 0 1-.437.695A18.683 18.683 0 0 1 12 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 0 1-.437-.695Z" />
+              </svg>
+              <span>Username target pengguna lain</span>
+            </label>
             <input type="text" id="alias-target-input" maxlength="30" placeholder="Contoh: budi_santoso" />
           </div>
 
           <div class="field-group">
-            <label for="alias-input">Nama khusus (hanya di akun Anda)</label>
+            <label for="alias-input" class="field-label-with-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                  d="M5.25 2.25a3 3 0 0 0-3 3v4.318a3 3 0 0 0 .879 2.121l9.58 9.581c.92.92 2.39 1.186 3.548.428a18.849 18.849 0 0 0 5.441-5.44c.758-1.16.492-2.629-.428-3.548l-9.58-9.581a3 3 0 0 0-2.122-.879H5.25ZM6.375 7.5a1.125 1.125 0 1 0 0-2.25 1.125 1.125 0 0 0 0 2.25Z" />
+              </svg>
+              <span>Nama kustom (hanya di akun Anda)</span>
+            </label>
             <input type="text" id="alias-input" maxlength="40" placeholder="Contoh: Budi (Ketua Tim)" />
           </div>
 
@@ -651,16 +695,25 @@
           <p id="alias-error" class="field-error" role="alert" hidden></p>
 
           <div class="saved-aliases-section">
-            <h3>Daftar nama khusus tersimpan (<span id="saved-aliases-count">0</span>)</h3>
+            <h3>Daftar nama kustom tersimpan (<span id="saved-aliases-count">0</span>)</h3>
             <ul id="saved-aliases-list" class="saved-aliases-list"></ul>
           </div>
 
           <div class="modal-actions-split">
             <button type="button" id="reset-alias-btn" class="secondary-btn">
-              Reset ke Asli
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+              <span>Reset ke Asli</span>
             </button>
             <button type="submit" id="save-alias-btn" class="primary-btn">
-              Simpan Nama Khusus
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              <span>Simpan</span>
             </button>
           </div>
         </form>
@@ -669,11 +722,19 @@
 
     <!-- MODAL 2: PROFILE & PHOTO SETTINGS -->
     <div id="profile-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" hidden>
-      <div class="modal-content modal-wide">
+      <div class="modal-content modal-wide profile-modal-card">
         <div class="modal-header">
-          <h2 id="profile-modal-title">Pengaturan Profil &amp; Foto</h2>
+          <div class="modal-title-wrap">
+            <span class="modal-header-badge" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                  d="M11.078 2.25c-.917 0-1.699.663-1.85 1.567L9.05 4.889c-.02.12-.115.26-.297.348a7.493 7.493 0 0 0-.986.57c-.166.115-.334.126-.45.083L6.3 5.508a1.875 1.875 0 0 0-2.282.819l-.922 1.597a1.875 1.875 0 0 0 .432 2.385l.84.692c.095.078.17.229.154.43a7.598 7.598 0 0 0 0 1.139c.015.2-.059.352-.153.43l-.841.692a1.875 1.875 0 0 0-.432 2.385l.922 1.597a1.875 1.875 0 0 0 2.282.818l1.019-.382c.115-.043.283-.031.45.082.312.214.641.405.985.57.182.088.277.228.297.35l.178 1.071c.151.904.933 1.567 1.85 1.567h1.844c.916 0 1.699-.663 1.85-1.567l.178-1.072c.02-.12.114-.26.297-.349.344-.165.673-.356.985-.57.167-.114.335-.125.45-.082l1.02.382a1.875 1.875 0 0 0 2.28-.819l.923-1.597a1.875 1.875 0 0 0-.432-2.385l-.84-.692c-.095-.078-.17-.229-.154-.43a7.614 7.614 0 0 0 0-1.139c-.016-.2.059-.352.153-.43l.84-.692c.708-.582.891-1.59.433-2.385l-.922-1.597a1.875 1.875 0 0 0-2.282-.818l-1.02.382c-.114.043-.282.031-.449-.083a7.49 7.49 0 0 0-.985-.57c-.183-.087-.277-.227-.297-.348l-.179-1.072a1.875 1.875 0 0 0-1.85-1.567h-1.843ZM12 15.75a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5Z" />
+              </svg>
+            </span>
+            <h2 id="profile-modal-title">Pengaturan Profil &amp; Foto</h2>
+          </div>
           <button type="button" id="close-profile-modal" class="close" aria-label="Tutup dialog profil">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 6 6 18" />
               <path d="m6 6 12 12" />
@@ -682,19 +743,42 @@
         </div>
 
         <div class="profile-photo-card">
-          <span id="profile-avatar-preview" class="avatar avatar-96" aria-hidden="true"></span>
+          <div class="profile-avatar-stage">
+            <span id="profile-avatar-preview" class="avatar avatar-96" aria-hidden="true"></span>
+            <button type="button" id="profile-avatar-cam-btn" class="profile-avatar-cam-btn"
+              aria-label="Pilih foto profil" title="Unggah foto profil">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 9a3.75 3.75 0 1 0 0 7.5A3.75 3.75 0 0 0 12 9Z" />
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                  d="M9.344 3.071a49.52 49.52 0 0 1 5.312 0c.967.052 1.83.585 2.332 1.39l.821 1.317c.24.383.645.643 1.11.71.386.054.77.113 1.152.177 1.432.239 2.429 1.493 2.429 2.909V18a3 3 0 0 1-3 3h-15a3 3 0 0 1-3-3V9.574c0-1.416.997-2.67 2.429-2.909.382-.064.766-.123 1.151-.178a1.56 1.56 0 0 0 1.11-.71l.822-1.315a2.942 2.942 0 0 1 2.332-1.39ZM6.75 12.75a5.25 5.25 0 1 1 10.5 0 5.25 5.25 0 0 1-10.5 0Zm12-1.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z" />
+              </svg>
+            </button>
+          </div>
           <div class="profile-photo-controls">
             <strong>Foto Profil Akun</strong>
             <p>
-              Unggah JPG, PNG, atau WebP (maks. 2 MB). Foto otomatis dipotong persegi 1:1. Tanpa
-              foto, avatar inisial digunakan.
+              Unggah JPG, PNG, atau WebP (maks. 2 MB).
             </p>
             <div class="profile-photo-buttons">
-              <button type="button" id="upload-avatar-btn" class="primary-btn">
-                Unggah Foto
+              <button type="button" id="upload-avatar-btn" class="primary-btn profile-pill-btn">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 13v8" />
+                  <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
+                  <path d="m9 16 3-3 3 3" />
+                </svg>
+                <span>Unggah Foto</span>
               </button>
-              <button type="button" id="remove-avatar-btn" class="danger-outline-btn">
-                Hapus Foto
+              <button type="button" id="remove-avatar-btn" class="danger-outline-btn profile-pill-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 6h18" />
+                  <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                  <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                  <line x1="10" x2="10" y1="11" y2="17" />
+                  <line x1="14" x2="14" y1="11" y2="17" />
+                </svg>
+                <span>Hapus Foto</span>
               </button>
             </div>
           </div>
@@ -717,39 +801,78 @@
           </div>
         </div>
 
-        <form id="profile-form" class="poll-form" novalidate>
+        <form id="profile-form" class="poll-form profile-form-grid" novalidate>
           <div class="field-group">
-            <label for="profile-username">Username akun (tetap)</label>
+            <label for="profile-username" class="profile-label-with-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                  d="M7.5 6a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0ZM3.751 20.105a8.25 8.25 0 0 1 16.498 0 .75.75 0 0 1-.437.695A18.683 18.683 0 0 1 12 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 0 1-.437-.695Z" />
+              </svg>
+              <span>Username akun (tetap)</span>
+            </label>
             <input type="text" id="profile-username" readonly />
           </div>
 
           <div class="field-group">
-            <label for="profile-display-name">Nama tampilan default</label>
-            <input type="text" id="profile-display-name" maxlength="40" placeholder="Contoh: Rizky Rahmadian"
-              required />
+            <label for="profile-display-name" class="profile-label-with-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                  d="M5.25 2.25a3 3 0 0 0-3 3v4.318a3 3 0 0 0 .879 2.121l9.58 9.581c.92.92 2.39 1.186 3.548.428a18.849 18.849 0 0 0 5.441-5.44c.758-1.16.492-2.629-.428-3.548l-9.58-9.581a3 3 0 0 0-2.122-.879H5.25ZM6.375 7.5a1.125 1.125 0 1 0 0-2.25 1.125 1.125 0 0 0 0 2.25Z" />
+              </svg>
+              <span>Nama tampilan default</span>
+            </label>
+            <input type="text" id="profile-display-name" maxlength="40" placeholder="Contoh: Jhon Doe" required />
           </div>
 
           <div class="field-group">
-            <label for="profile-new-password">Ubah kata sandi akun (opsional)</label>
+            <label for="profile-new-password" class="profile-label-with-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                  d="M12 1.5a5.25 5.25 0 0 0-5.25 5.25v3a3 3 0 0 0-3 3v6.75a3 3 0 0 0 3 3h10.5a3 3 0 0 0 3-3v-6.75a3 3 0 0 0-3-3v-3c0-2.9-2.35-5.25-5.25-5.25Zm3.75 8.25v-3a3.75 3.75 0 1 0-7.5 0v3h7.5Z" />
+              </svg>
+              <span>Ubah kata sandi akun (opsional)</span>
+            </label>
             <div class="password-input-row">
               <input type="password" id="profile-new-password" maxlength="128"
                 placeholder="Biarkan kosong jika tidak mengubah" autocomplete="new-password" />
               <button type="button" id="toggle-profile-pw" class="pw-toggle-btn" aria-pressed="false">
-                Tampilkan
+                <svg class="pw-eye-show" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <svg class="pw-eye-hide" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                  <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                  <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                  <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                  <line x1="2" x2="22" y1="2" y2="22" />
+                </svg>
+                <span class="pw-toggle-text">Tampilkan</span>
               </button>
             </div>
           </div>
 
           <p id="profile-error" class="field-error" role="alert" hidden></p>
 
-          <div class="modal-actions-split">
-            <button type="button" id="logout-btn" class="danger-outline-btn">
-              Keluar Akun
+          <div class="modal-actions-split profile-modal-actions">
+            <button type="button" id="logout-btn" class="danger-outline-btn profile-pill-btn">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" x2="9" y1="12" y2="12" />
+              </svg>
+              <span>Keluar Akun</span>
             </button>
             <div class="modal-actions-right">
-              <button type="button" id="cancel-profile-btn" class="secondary-btn">Batal</button>
-              <button type="submit" id="save-profile-btn" class="primary-btn">
-                Simpan Perubahan
+              <button type="button" id="cancel-profile-btn" class="secondary-btn profile-pill-btn">Batal</button>
+              <button type="submit" id="save-profile-btn" class="primary-btn profile-pill-btn">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                <span>Simpan Perubahan</span>
               </button>
             </div>
           </div>
@@ -761,9 +884,17 @@
     <div id="image-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="image-modal-title" hidden>
       <div class="modal-content modal-wide">
         <div class="modal-header">
-          <h2 id="image-modal-title">Kirim Gambar ke Room</h2>
+          <div class="modal-title-wrap">
+            <span class="modal-header-badge" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                  d="M1.5 6a2.25 2.25 0 0 1 2.25-2.25h16.5A2.25 2.25 0 0 1 22.5 6v12a2.25 2.25 0 0 1-2.25 2.25H3.75A2.25 2.25 0 0 1 1.5 18V6ZM3 16.06V18c0 .414.336.75.75.75h16.5A.75.75 0 0 0 21 18v-1.94l-2.69-2.689a1.5 1.5 0 0 0-2.12 0l-.88.879.97.97a.75.75 0 1 1-1.06 1.06l-5.16-5.159a1.5 1.5 0 0 0-2.12 0L3 16.061Zm10.125-7.81a1.125 1.125 0 1 1 2.25 0 1.125 1.125 0 0 1-2.25 0Z" />
+              </svg>
+            </span>
+            <h2 id="image-modal-title">Kirim Gambar ke Room</h2>
+          </div>
           <button type="button" id="close-image-modal" class="close" aria-label="Tutup pratinjau gambar">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 6 6 18" />
               <path d="m6 6 12 12" />
@@ -790,27 +921,39 @@
 
         <form id="image-send-form" class="poll-form" novalidate>
           <div class="field-group">
-            <label for="image-caption-input">Keterangan gambar (opsional)</label>
-            <input type="text" id="image-caption-input" maxlength="1000"
-              placeholder="Contoh: Diagram alur WebSocket dan kompresi gambar" />
+            <label for="image-caption-input" class="field-label-with-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                  d="M4.848 2.771A49.144 49.144 0 0 1 12 2.25c2.43 0 4.817.178 7.152.52 1.978.292 3.348 2.024 3.348 3.97v6.02c0 1.946-1.37 3.678-3.348 3.97a48.901 48.901 0 0 1-3.476.383.39.39 0 0 0-.297.17l-2.755 4.133a.75.75 0 0 1-1.248 0l-2.755-4.133a.39.39 0 0 0-.297-.17 48.9 48.9 0 0 1-3.476-.384c-1.978-.29-3.348-2.024-3.348-3.97V6.741c0-1.946 1.37-3.68 3.348-3.97Z" />
+              </svg>
+              <span>Keterangan gambar (opsional)</span>
+            </label>
+            <input type="text" id="image-caption-input" maxlength="1000" placeholder="Keterangan" />
           </div>
 
           <p id="image-upload-error" class="field-error" role="alert" hidden></p>
 
           <div class="modal-actions-split">
             <button type="button" id="change-image-btn" class="secondary-btn">
-              Ganti Gambar
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                <path d="M16 16h5v5" />
+              </svg>
+              <span>Ganti Gambar</span>
             </button>
             <div class="modal-actions-right">
               <button type="button" id="cancel-image-btn" class="secondary-btn">Batal</button>
-              <button type="submit" id="confirm-send-image-btn" class="primary-btn icon-btn-inline">
+              <button type="submit" id="confirm-send-image-btn" class="primary-btn">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path
                     d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z" />
                   <path d="M6 12h16" />
                 </svg>
-                <span>Kirim Gambar</span>
+                <span>Kirim</span>
               </button>
             </div>
           </div>
@@ -821,7 +964,16 @@
     <!-- MODAL 4: CREATE POLL -->
     <div id="poll-section" class="modal" role="dialog" aria-modal="true" aria-labelledby="poll-modal-title" hidden>
       <div class="modal-content poll-modal-content">
-        <div class="modal-header poll-modal-header">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <span class="modal-header-badge" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+                <path
+                  d="M18.375 2.25c-1.035 0-1.875.84-1.875 1.875v15.75c0 1.035.84 1.875 1.875 1.875h.75c1.035 0 1.875-.84 1.875-1.875V4.125c0-1.036-.84-1.875-1.875-1.875h-.75ZM9.75 8.625c0-1.036.84-1.875 1.875-1.875h.75c1.036 0 1.875.84 1.875 1.875v11.25c0 1.035-.84 1.875-1.875 1.875h-.75a1.875 1.875 0 0 1-1.875-1.875V8.625ZM3 13.125c0-1.036.84-1.875 1.875-1.875h.75c1.036 0 1.875.84 1.875 1.875v6.75c0 1.035-.84 1.875-1.875 1.875h-.75A1.875 1.875 0 0 1 3 19.875v-6.75Z" />
+              </svg>
+            </span>
+            <h2 id="poll-modal-title">Buat Polling</h2>
+          </div>
           <button type="button" id="close-poll-modal" class="close" aria-label="Tutup dialog buat polling">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -829,12 +981,17 @@
               <path d="m6 6 12 12" />
             </svg>
           </button>
-          <h2 id="poll-modal-title">Buat Polling</h2>
         </div>
 
         <form id="poll-form" class="poll-form poll-creator-form" novalidate>
           <div class="poll-section-block">
-            <label for="poll-question" class="poll-section-label">Pertanyaan</label>
+            <label for="poll-question" class="poll-section-label field-label-with-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                  d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm11.378-3.917c-.89-.777-2.366-.777-3.255 0a.75.75 0 0 1-.988-1.129c1.454-1.272 3.776-1.272 5.23 0 1.513 1.324 1.513 3.518 0 4.842a3.75 3.75 0 0 1-.837.552c-.676.328-1.028.774-1.028 1.152v.75a.75.75 0 0 1-1.5 0v-.75c0-1.279 1.06-2.107 1.875-2.502.182-.088.351-.199.503-.331.83-.727.83-1.857 0-2.584ZM12 18a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z" />
+              </svg>
+              <span>Pertanyaan</span>
+            </label>
             <div class="poll-underline-row">
               <input type="text" id="poll-question" class="poll-underline-input" maxlength="200"
                 placeholder="Tulis pertanyaan..." autocomplete="off" required />
@@ -843,7 +1000,13 @@
 
           <div class="poll-section-block">
             <div class="poll-section-head">
-              <span class="poll-section-label">Opsi Pilihan</span>
+              <span class="poll-section-label field-label-with-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path fill-rule="evenodd" clip-rule="evenodd"
+                    d="M2.625 6.75a1.125 1.125 0 1 1 2.25 0 1.125 1.125 0 0 1-2.25 0Zm4.875 0A.75.75 0 0 1 8.25 6h12a.75.75 0 0 1 0 1.5h-12a.75.75 0 0 1-.75-.75ZM2.625 12a1.125 1.125 0 1 1 2.25 0 1.125 1.125 0 0 1-2.25 0ZM7.5 12a.75.75 0 0 1 .75-.75h12a.75.75 0 0 1 0 1.5h-12A.75.75 0 0 1 7.5 12Zm-4.875 5.25a1.125 1.125 0 1 1 2.25 0 1.125 1.125 0 0 1-2.25 0Zm4.875 0a.75.75 0 0 1 .75-.75h12a.75.75 0 0 1 0 1.5h-12a.75.75 0 0 1-.75-.75Z" />
+                </svg>
+                <span>Opsi Pilihan</span>
+              </span>
               <span id="poll-option-count" class="poll-option-counter">0/8</span>
             </div>
             <div id="poll-options-list" class="poll-options-editor"></div>
@@ -864,14 +1027,16 @@
 
           <p id="poll-error" class="field-error" role="alert" hidden></p>
 
-          <div class="poll-modal-footer">
+          <div class="modal-actions-split">
             <button type="button" id="cancel-poll-btn" class="secondary-btn">Batal</button>
-            <button type="submit" id="create-poll-btn" class="poll-fab-send" title="Terbitkan Polling"
-              aria-label="Terbitkan Polling">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <button type="submit" id="create-poll-btn" class="primary-btn" title="Terbitkan Polling">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path
                   d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z" />
+                <path d="M6 12h16" />
               </svg>
+              <span>Kirim Polling</span>
             </button>
           </div>
         </form>
@@ -882,9 +1047,17 @@
     <div id="lightbox-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption" hidden>
       <div class="modal-content lightbox-content">
         <div class="modal-header">
-          <h2 id="lightbox-caption">Lampiran Gambar</h2>
+          <div class="modal-title-wrap">
+            <span class="modal-header-badge" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                  d="M1.5 6a2.25 2.25 0 0 1 2.25-2.25h16.5A2.25 2.25 0 0 1 22.5 6v12a2.25 2.25 0 0 1-2.25 2.25H3.75A2.25 2.25 0 0 1 1.5 18V6ZM3 16.06V18c0 .414.336.75.75.75h16.5A.75.75 0 0 0 21 18v-1.94l-2.69-2.689a1.5 1.5 0 0 0-2.12 0l-.88.879.97.97a.75.75 0 1 1-1.06 1.06l-5.16-5.159a1.5 1.5 0 0 0-2.12 0L3 16.061Zm10.125-7.81a1.125 1.125 0 1 1 2.25 0 1.125 1.125 0 0 1-2.25 0Z" />
+              </svg>
+            </span>
+            <h2 id="lightbox-caption">Lampiran Gambar</h2>
+          </div>
           <button type="button" id="close-lightbox-modal" class="close" aria-label="Tutup penampil gambar">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 6 6 18" />
               <path d="m6 6 12 12" />
@@ -899,9 +1072,17 @@
     <div id="room-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="room-modal-title" hidden>
       <div class="modal-content">
         <div class="modal-header">
-          <h2 id="room-modal-title">Obrolan &amp; Room Baru</h2>
+          <div class="modal-title-wrap">
+            <span class="modal-header-badge" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                  d="M4.804 21.644A6.707 6.707 0 0 0 6 21.75a6.721 6.721 0 0 0 3.583-1.029c.774.182 1.584.279 2.417.279 5.322 0 9.75-3.97 9.75-9 0-5.03-4.428-9-9.75-9s-9.75 3.97-9.75 9c0 2.409 1.025 4.587 2.674 6.192.232.226.277.428.254.543a3.73 3.73 0 0 1-.814 1.686.75.75 0 0 0 .44 1.223ZM8.25 10.875a1.125 1.125 0 1 0 0 2.25 1.125 1.125 0 0 0 0-2.25ZM10.875 12a1.125 1.125 0 1 1 2.25 0 1.125 1.125 0 0 1-2.25 0Zm4.875-1.125a1.125 1.125 0 1 0 0 2.25 1.125 1.125 0 0 0 0-2.25Z" />
+              </svg>
+            </span>
+            <h2 id="room-modal-title">Obrolan &amp; Room Baru</h2>
+          </div>
           <button type="button" id="close-room-modal" class="close" aria-label="Tutup dialog obrolan baru">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 6 6 18" />
               <path d="m6 6 12 12" />
@@ -921,7 +1102,13 @@
         <!-- Personal Chat (DM) Form -->
         <form id="dm-form" class="poll-form" novalidate>
           <div class="field-group">
-            <label for="dm-target-input">Username pengguna tujuan</label>
+            <label for="dm-target-input" class="field-label-with-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                  d="M7.5 6a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0ZM3.751 20.105a8.25 8.25 0 0 1 16.498 0 .75.75 0 0 1-.437.695A18.683 18.683 0 0 1 12 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 0 1-.437-.695Z" />
+              </svg>
+              <span>Username pengguna tujuan</span>
+            </label>
             <input type="text" id="dm-target-input" maxlength="30" placeholder="Cari atau ketik username (mis. budi)..."
               autocomplete="off" required />
           </div>
@@ -935,14 +1122,27 @@
 
           <div class="modal-actions-right">
             <button type="button" id="cancel-dm-btn" class="secondary-btn">Batal</button>
-            <button type="submit" id="start-dm-btn" class="primary-btn">Mulai Chat</button>
+            <button type="submit" id="start-dm-btn" class="primary-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m22 2-7 20-4-9-9-4Z" />
+                <path d="M22 2 11 13" />
+              </svg>
+              <span>Mulai Chat</span>
+            </button>
           </div>
         </form>
 
         <!-- Group Room Form -->
         <form id="room-form" class="poll-form" novalidate hidden>
           <div class="field-group">
-            <label for="room-name">Nama room grup baru</label>
+            <label for="room-name" class="field-label-with-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                  d="M11.097 1.515a.75.75 0 0 1 .589.882L10.666 7.5h4.47l1.079-5.397a.75.75 0 1 1 1.47.294L16.665 7.5h3.585a.75.75 0 0 1 0 1.5h-3.885l-1.2 6h3.585a.75.75 0 0 1 0 1.5h-3.885l-1.08 5.397a.75.75 0 1 1-1.47-.294l1.02-5.103h-4.47l-1.08 5.397a.75.75 0 1 1-1.47-.294l1.02-5.103H3.75a.75.75 0 0 1 0-1.5h3.885l1.2-6H5.25a.75.75 0 0 1 0-1.5h3.885l1.08-5.397a.75.75 0 0 1 .882-.588ZM10.365 9l-1.2 6h4.47l1.2-6h-4.47Z" />
+              </svg>
+              <span>Nama room grup baru</span>
+            </label>
             <input type="text" id="room-name" maxlength="32" placeholder="Contoh: desain-ui atau tim-backend"
               autocomplete="off" required />
           </div>
@@ -956,7 +1156,13 @@
 
           <div class="modal-actions-right">
             <button type="button" id="cancel-room-btn" class="secondary-btn">Batal</button>
-            <button type="submit" id="crt-room-btn" class="primary-btn">Buat Room</button>
+            <button type="submit" id="crt-room-btn" class="primary-btn">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              <span>Buat Room</span>
+            </button>
           </div>
         </form>
       </div>

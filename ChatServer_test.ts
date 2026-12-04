@@ -385,38 +385,38 @@ Deno.test("AuthService + ChatServer persist users, notify profile updates, and r
     });
     await server1.init();
 
-    await auth1.register("rizky", "sandi123", "Rizky");
+    await auth1.register("jhondoe", "sandi123", "Jhon Doe");
     await auth1.register("budi", "sandi123", "Budi");
 
-    const rizkySock1 = new MockSocket();
+    const jhonSock1 = new MockSocket();
     const budiSock = new MockSocket();
-    server1.attachClient("rizky", rizkySock1, { replaceExisting: true });
+    server1.attachClient("jhondoe", jhonSock1, { replaceExisting: true });
     server1.attachClient("budi", budiSock, { replaceExisting: true });
 
     // Replacing socket closes old socket cleanly with code 4001
-    const rizkySock2 = new MockSocket();
-    server1.attachClient("rizky", rizkySock2, { replaceExisting: true });
-    assertEquals(rizkySock1.closeCode, 4001);
+    const jhonSock2 = new MockSocket();
+    server1.attachClient("jhondoe", jhonSock2, { replaceExisting: true });
+    assertEquals(jhonSock1.closeCode, 4001);
 
     // Update profile and broadcast to online peers
-    await auth1.updateProfile("rizky", {
-      displayName: "Rizky R.",
+    await auth1.updateProfile("jhondoe", {
+      displayName: "Jhon D.",
       avatarUrl: "/uploads/avatars/123e4567-e89b-12d3-a456-426614174000.webp",
     });
-    server1.notifyProfileUpdated("rizky");
+    server1.notifyProfileUpdated("jhondoe");
 
     const profileEvt = budiSock.lastEvent("profile-updated")?.profile as Record<
       string,
       unknown
     >;
     assertExists(profileEvt);
-    assertEquals(profileEvt.displayName, "Rizky R.");
+    assertEquals(profileEvt.displayName, "Jhon D.");
     assertEquals(
       profileEvt.avatarUrl,
       "/uploads/avatars/123e4567-e89b-12d3-a456-426614174000.webp",
     );
 
-    rizkySock2.emitMessage({
+    jhonSock2.emitMessage({
       event: "send-message",
       message: "Pesan terautentikasi",
     });
@@ -431,10 +431,10 @@ Deno.test("AuthService + ChatServer persist users, notify profile updates, and r
     });
     await server2.init();
 
-    const loginRes = await auth2.login("rizky", "sandi123");
+    const loginRes = await auth2.login("jhondoe", "sandi123");
     assertEquals(loginRes.ok, true);
     if (loginRes.ok) {
-      assertEquals(loginRes.data.user.displayName, "Rizky R.");
+      assertEquals(loginRes.data.user.displayName, "Jhon D.");
     }
 
     const sockAfter = new MockSocket();
@@ -442,7 +442,7 @@ Deno.test("AuthService + ChatServer persist users, notify profile updates, and r
     const state = sockAfter.lastEvent("room-state");
     assertExists(state);
     assertEquals((state.messages as { message: string }[])[0].message, "Pesan terautentikasi");
-    assertExists((state.profiles as Record<string, unknown>)["rizky"]);
+    assertExists((state.profiles as Record<string, unknown>)["jhondoe"]);
 
     await server2.dispose();
   } finally {

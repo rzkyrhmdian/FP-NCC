@@ -55,7 +55,49 @@ export function detectImageFormat(
   return null;
 }
 
-export default class MediaStore {
+export interface MediaStorage {
+  saveImage(category: MediaCategory, bytes: Uint8Array): Promise<MediaResult>;
+  readImage(
+    category: MediaCategory,
+    filename: string,
+  ): Promise<{ bytes: Uint8Array; mimeType: string } | null>;
+}
+
+function validateImageBytes(
+  bytes: Uint8Array,
+):
+  | { ok: true; detected: { mimeType: string; ext: "webp" | "jpg" | "png" } }
+  | { ok: false; code: string; message: string } {
+  if (bytes.length === 0) {
+    return {
+      ok: false,
+      code: "EMPTY_FILE",
+      message: "File gambar kosong.",
+    };
+  }
+
+  if (bytes.length > MAX_UPLOAD_BYTES) {
+    return {
+      ok: false,
+      code: "FILE_TOO_LARGE",
+      message:
+        "Ukuran gambar setelah kompresi melebihi batas maksimal 500 KB.",
+    };
+  }
+
+  const detected = detectImageFormat(bytes);
+  if (!detected) {
+    return {
+      ok: false,
+      code: "UNSUPPORTED_FORMAT",
+      message: "Format gambar harus JPG, PNG, atau WebP yang valid.",
+    };
+  }
+
+  return { ok: true, detected };
+}
+
+export default class MediaStore implements MediaStorage {
   private baseDir: string;
 
   constructor(baseDir: string) {
@@ -66,31 +108,9 @@ export default class MediaStore {
     category: MediaCategory,
     bytes: Uint8Array,
   ): Promise<MediaResult> {
-    if (bytes.length === 0) {
-      return {
-        ok: false,
-        code: "EMPTY_FILE",
-        message: "File gambar kosong.",
-      };
-    }
-
-    if (bytes.length > MAX_UPLOAD_BYTES) {
-      return {
-        ok: false,
-        code: "FILE_TOO_LARGE",
-        message:
-          "Ukuran gambar setelah kompresi melebihi batas maksimal 500 KB.",
-      };
-    }
-
-    const detected = detectImageFormat(bytes);
-    if (!detected) {
-      return {
-        ok: false,
-        code: "UNSUPPORTED_FORMAT",
-        message: "Format gambar harus JPG, PNG, atau WebP yang valid.",
-      };
-    }
+    const validated = validateImageBytes(bytes);
+    if (!validated.ok) return validated;
+    const { detected } = validated;
 
     const dir = `${this.baseDir}/${category}`;
     await Deno.mkdir(dir, { recursive: true });
@@ -120,6 +140,120 @@ export default class MediaStore {
     const fullPath = `${this.baseDir}/${category}/${filename}`;
     try {
       const bytes = await Deno.readFile(fullPath);
+      const detected = detectImageFormat(bytes);
+      if (!detected) return null;
+      return { bytes, mimeType: detected.mimeType };
+    } catch {
+      return null;
+    }
+  }
+}
+
+export type SupabaseMediaStoreOptions = {
+  url: string;
+  serviceRoleKey: string;
+  bucket?: string;
+  fetchImpl?: typeof fetch;
+};
+
+export class SupabaseMediaStore implements MediaStorage {
+  private baseUrl: string;
+  private serviceRoleKey: string;
+  private bucket: string;
+  private fetchImpl: typeof fetch;
+
+  constructor(options: SupabaseMediaStoreOptions) {
+    this.baseUrl = options.url.replace(/\/+$/, "");
+    this.serviceRoleKey = options.serviceRoleKey;
+    this.bucket = (options.bucket ?? "chat-media").trim() || "chat-media";
+    this.fetchImpl = options.fetchImpl ?? fetch;
+  }
+
+  public async saveImage(
+    category: MediaCategory,
+    bytes: Uint8Array,
+  ): Promise<MediaResult> {
+    const validated = validateImageBytes(bytes);
+    if (!validated.ok) return validated;
+    const { detected } = validated;
+
+    const filename = `${crypto.randomUUID()}.${detected.ext}`;
+    const objectPath = `${category}/${filename}`;
+    const endpoint = `${this.baseUrl}/storage/v1/object/${
+      encodeURIComponent(this.bucket)
+    }/${objectPath}`;
+
+    try {
+      const res = await this.fetchImpl(endpoint, {
+        method: "POST",
+        headers: {
+          apikey: this.serviceRoleKey,
+          Authorization: `Bearer ${this.serviceRoleKey}`,
+          "Content-Type": detected.mimeType,
+          "x-upsert": "false",
+        },
+        body: bytes as BodyInit,
+      });
+
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        console.error(
+          `SupabaseMediaStore upload failed (${res.status}):`,
+          errText,
+        );
+        return {
+          ok: false,
+          code: "STORAGE_UPLOAD_FAILED",
+          message: "Gagal mengunggah gambar ke penyimpanan cloud.",
+        };
+      }
+      await res.body?.cancel().catch(() => {});
+
+      return {
+        ok: true,
+        data: {
+          url: `/uploads/${category}/${filename}`,
+          filename,
+          mimeType: detected.mimeType,
+          sizeBytes: bytes.length,
+        },
+      };
+    } catch (err) {
+      console.error("SupabaseMediaStore upload error:", err);
+      return {
+        ok: false,
+        code: "STORAGE_UPLOAD_FAILED",
+        message: "Gagal terhubung ke penyimpanan cloud.",
+      };
+    }
+  }
+
+  public async readImage(
+    category: MediaCategory,
+    filename: string,
+  ): Promise<{ bytes: Uint8Array; mimeType: string } | null> {
+    if (!SAFE_FILENAME_PATTERN.test(filename)) {
+      return null;
+    }
+
+    const endpoint = `${this.baseUrl}/storage/v1/object/${
+      encodeURIComponent(this.bucket)
+    }/${category}/${filename}`;
+
+    try {
+      const res = await this.fetchImpl(endpoint, {
+        method: "GET",
+        headers: {
+          apikey: this.serviceRoleKey,
+          Authorization: `Bearer ${this.serviceRoleKey}`,
+        },
+      });
+      if (!res.ok) {
+        await res.body?.cancel().catch(() => {});
+        return null;
+      }
+
+      const bytes = new Uint8Array(await res.arrayBuffer());
       const detected = detectImageFormat(bytes);
       if (!detected) return null;
       return { bytes, mimeType: detected.mimeType };

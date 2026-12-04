@@ -58,15 +58,44 @@ export type PersistedUser = {
   createdAt: number;
 };
 
+export type PersistedSession = {
+  token: string;
+  kind: "page" | "user";
+  username?: string;
+  expiresAt: number;
+};
+
 export type PersistedState = {
   version: number;
   rooms: PersistedRoom[];
   users?: PersistedUser[];
+  sessions?: PersistedSession[];
 };
 
 export interface ChatStorage {
+  readonly usesGranularWrites?: boolean;
   load(): Promise<PersistedState | null>;
   save(state: PersistedState): Promise<void>;
+  upsertUser?(user: PersistedUser): Promise<void>;
+  setUserAlias?(
+    ownerUsername: string,
+    targetUsername: string,
+    alias: string | null,
+  ): Promise<void>;
+  upsertRoom?(room: {
+    name: string;
+    kind: "group" | "dm";
+    participants?: string[];
+  }): Promise<void>;
+  insertMessage?(message: PersistedMessage): Promise<void>;
+  upsertPoll?(poll: PersistedPoll): Promise<void>;
+  replaceUserPollVotes?(
+    pollId: string,
+    username: string,
+    selectedOptions: string[],
+  ): Promise<void>;
+  upsertSession?(session: PersistedSession): Promise<void>;
+  deleteSession?(token: string): Promise<void>;
 }
 
 export class MemoryStorage implements ChatStorage {

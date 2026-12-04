@@ -4,12 +4,12 @@
 Komunikasi tim kecil atau kelompok belajar membutuhkan:
 - Percakapan real-time tanpa refresh halaman, lengkap dengan kontrol akses halaman dan akun.
 - Pemisahan topik diskusi per room beserta riwayat pesan, gambar, balasan pesan, dan polling.
-- Identitas pengguna yang dapat dipersonalisasi (foto profil dan nama kontak khusus per akun).
+- Identitas pengguna yang dapat dipersonalisasi (foto profil dan nama kontak kustom per akun).
 
 ## Fitur Utama
 - **Gerbang Kata Sandi Halaman (Page Password Gate)**: Halaman login hanya terbuka setelah pengguna memasukkan kata sandi halaman (`PAGE_PASSWORD`, default `fp-ncc-2026`).
 - **Autentikasi Akun (Login & Daftar)**: Pendaftaran dan login berbasis `username` dan `password` dengan hashing PBKDF2 SHA-256 + salt unik serta cookie sesi `HttpOnly`.
-- **Nama Khusus Pengguna Lain (Private Contact Alias)**: Setiap akun dapat mengatur nama panggilan khusus untuk pengguna lain (`Atur` di sidebar atau `Kelola Nama Khusus`) yang hanya terlihat di akun miliknya sendiri, tetap disertai handle asli (`@username`).
+- **Nama Kustom Pengguna Lain (Private Contact Alias)**: Setiap akun dapat mengatur nama panggilan kustom untuk pengguna lain (`Atur` di sidebar atau `Kelola Nama kustom`) yang hanya terlihat di akun miliknya sendiri, tetap disertai handle asli (`@username`).
 - **Foto Profil & Avatar Inisial Fallback**: Unggah foto profil JPG/PNG/WebP (otomatis dipotong persegi `256x256` WebP) atau pilih dari 5 warna avatar inisial dengan kontras WCAG 2.2 AA.
 - **Kirim Gambar & Auto-Kompresi**: Pilih dari dropdown lampiran (`Kirim Gambar`), otomatis dikompresi ke maksimal `1280px` dan `500 KB` (WebP/JPEG) sebelum diunggah, lalu tampil langsung di room chat lengkap dengan pratinjau penuh (lightbox).
 - **Balas Pesan (Reply Message)**: Balas pesan teks maupun pesan gambar dengan kotak kutipan interaktif yang dapat diklik untuk melompat ke pesan asal.

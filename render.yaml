@@ -1,0 +1,19 @@
+# Render Blueprint for SapaChat / FP-NCC (Deno WebSocket + Supabase)
+# Connect your GitHub repository containing FP-NCC to Render (New -> Blueprint or Web Service).
+services:
+  - type: web
+    name: sapachat-deno
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PAGE_PASSWORD
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: chat-media

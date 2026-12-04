@@ -1,8 +1,9 @@
 import { Application, Context, isHttpError, Router, Status } from "@oak/oak";
 import AuthService, { OwnerUserProfile } from "./AuthService.ts";
 import ChatServer, { getCookieValue } from "./ChatServer.ts";
-import { JsonFileStorage } from "./ChatStorage.ts";
-import MediaStore from "./MediaStore.ts";
+import { ChatStorage, JsonFileStorage } from "./ChatStorage.ts";
+import MediaStore, { MediaStorage, SupabaseMediaStore } from "./MediaStore.ts";
+import { SupabaseStorage } from "./SupabaseStorage.ts";
 
 function readEnv(key: string, fallback: string): string {
   try {
@@ -16,19 +17,57 @@ const port = Number(readEnv("PORT", "8080")) || 8080;
 const dataPath = readEnv("DATA_PATH", `${Deno.cwd()}/data/chat-state.json`);
 const uploadsDir = readEnv("UPLOADS_DIR", `${Deno.cwd()}/data/uploads`);
 const pagePassword = readEnv("PAGE_PASSWORD", "fp-ncc-2026");
+const supabaseUrl = readEnv("SUPABASE_URL", "").trim();
+const supabaseServiceRoleKey = readEnv("SUPABASE_SERVICE_ROLE_KEY", "").trim();
+const supabaseBucket = readEnv("SUPABASE_STORAGE_BUCKET", "chat-media").trim() ||
+  "chat-media";
 const startedAt = Date.now();
 
+if (Boolean(supabaseUrl) !== Boolean(supabaseServiceRoleKey)) {
+  throw new Error(
+    "Konfigurasi Supabase tidak lengkap: set keduanya SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY.",
+  );
+}
+
+const useSupabase = Boolean(supabaseUrl && supabaseServiceRoleKey);
+const storageMode: "supabase" | "local" = useSupabase ? "supabase" : "local";
+
+const storage: ChatStorage = useSupabase
+  ? new SupabaseStorage({
+    url: supabaseUrl,
+    serviceRoleKey: supabaseServiceRoleKey,
+  })
+  : new JsonFileStorage(dataPath);
+
+const mediaStore: MediaStorage = useSupabase
+  ? new SupabaseMediaStore({
+    url: supabaseUrl,
+    serviceRoleKey: supabaseServiceRoleKey,
+    bucket: supabaseBucket,
+  })
+  : new MediaStore(uploadsDir);
+
 const authService = new AuthService({ pagePassword });
-const mediaStore = new MediaStore(uploadsDir);
 const server = new ChatServer({
-  storage: new JsonFileStorage(dataPath),
+  storage,
   authService,
 });
 
 await server.init();
+console.log(
+  useSupabase
+    ? `Storage backend: Supabase Postgres + Storage (bucket: ${supabaseBucket})`
+    : `Storage backend: Local JSON (${dataPath}) + Local Media (${uploadsDir})`,
+);
 
 const PAGE_COOKIE = "fp_page_token";
 const SESSION_COOKIE = "fp_session_token";
+
+function isHttpsRequest(ctx: Context): boolean {
+  const forwardedProto = ctx.request.headers.get("x-forwarded-proto") ?? "";
+  return ctx.request.secure ||
+    forwardedProto.split(",")[0].trim().toLowerCase() === "https";
+}
 
 function setAuthCookie(
   ctx: Context,
@@ -36,16 +75,18 @@ function setAuthCookie(
   value: string,
   maxAgeSeconds: number,
 ): void {
+  const secureAttr = isHttpsRequest(ctx) ? "; Secure" : "";
   ctx.response.headers.append(
     "Set-Cookie",
-    `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}`,
+    `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secureAttr}`,
   );
 }
 
 function clearAuthCookie(ctx: Context, name: string): void {
+  const secureAttr = isHttpsRequest(ctx) ? "; Secure" : "";
   ctx.response.headers.append(
     "Set-Cookie",
-    `${name}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
+    `${name}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secureAttr}`,
   );
 }
 
@@ -114,6 +155,7 @@ router.get("/health", (ctx: Context) => {
   ctx.response.status = Status.OK;
   ctx.response.body = {
     status: "ok",
+    storage: storageMode,
     uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
     ...server.getStats(),
   };

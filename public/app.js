@@ -154,6 +154,7 @@ const saveAliasBtn = document.getElementById("save-alias-btn");
 const profileModal = document.getElementById("profile-modal");
 const closeProfileModalBtn = document.getElementById("close-profile-modal");
 const profileAvatarPreviewEl = document.getElementById("profile-avatar-preview");
+const profileAvatarCamBtn = document.getElementById("profile-avatar-cam-btn");
 const uploadAvatarBtn = document.getElementById("upload-avatar-btn");
 const removeAvatarBtn = document.getElementById("remove-avatar-btn");
 const avatarFileInput = document.getElementById("avatar-file-input");
@@ -337,12 +338,24 @@ function renderAvatar(container, username, overrideDisplayName = null) {
   );
 }
 
+function setPasswordToggleState(btn, input, visible) {
+  input.type = visible ? "text" : "password";
+  btn.setAttribute("aria-pressed", String(visible));
+  const labelEl = btn.querySelector(".pw-toggle-text");
+  if (labelEl) {
+    labelEl.textContent = visible ? "Sembunyikan" : "Tampilkan";
+  } else {
+    btn.textContent = visible ? "Sembunyikan" : "Tampilkan";
+  }
+  const eyeShow = btn.querySelector(".pw-eye-show");
+  const eyeHide = btn.querySelector(".pw-eye-hide");
+  if (eyeShow) eyeShow.hidden = visible;
+  if (eyeHide) eyeHide.hidden = !visible;
+}
+
 function wirePasswordToggle(btn, input) {
   btn.addEventListener("click", () => {
-    const isPassword = input.type === "password";
-    input.type = isPassword ? "text" : "password";
-    btn.setAttribute("aria-pressed", String(isPassword));
-    btn.textContent = isPassword ? "Sembunyikan" : "Tampilkan";
+    setPasswordToggleState(btn, input, input.type === "password");
   });
 }
 
@@ -405,8 +418,8 @@ function setAuthMode(mode) {
     ? "Daftar Akun Baru"
     : "Masuk ke Akun Anda";
   authSubtitleEl.textContent = isRegister
-    ? "Buat username dan kata sandi baru untuk menyimpan foto profil serta nama kontak khusus Anda."
-    : "Gunakan username dan kata sandi akun untuk sinkronisasi foto profil serta daftar nama khusus Anda.";
+    ? "Buat username dan kata sandi baru untuk menyimpan foto profil serta nama kontak kustom Anda."
+    : "Gunakan username dan kata sandi akun untuk sinkronisasi foto profil serta daftar nama kustom Anda.";
   authSubmitBtn.textContent = isRegister ? "Daftar & Masuk" : "Masuk ke Chat";
   authSwitchHintEl.textContent = isRegister
     ? "Sudah punya akun? Pilih tab Masuk untuk masuk dengan username dan kata sandi Anda."
@@ -767,12 +780,10 @@ function updateRoomHeader(room, memberCount = null) {
     const online = isUserOnline(found.peer.username);
     headerRoomEl.textContent = peerName;
     infoRoomNameEl.textContent = peerName;
-    headerRoomMembersEl.textContent = `@${found.peer.username} | ${
-      online ? "Online" : "Offline"
-    }`;
-    infoRoomMetaEl.textContent = `@${found.peer.username} (${
-      online ? "Online" : "Offline"
-    })`;
+    headerRoomMembersEl.textContent = `@${found.peer.username} | ${online ? "Online" : "Offline"
+      }`;
+    infoRoomMetaEl.textContent = `@${found.peer.username} (${online ? "Online" : "Offline"
+      })`;
     infoRoomBadgeEl.textContent = "Chat Personal";
     renderAvatar(headerRoomAvatarEl, found.peer.username);
     renderAvatar(infoRoomEmblemEl, found.peer.username);
@@ -801,8 +812,8 @@ function updateRoomHeader(room, memberCount = null) {
   infoRoomMetaEl.textContent = `${count} anggota di room ini`;
   const hasOpenPoll = Boolean(
     currentRoomMessages.some((m) => m.poll && m.poll.status === "open") ||
-      (currentRoomPoll && currentRoomPoll.status === "open") ||
-      found?.hasActivePoll,
+    (currentRoomPoll && currentRoomPoll.status === "open") ||
+    found?.hasActivePoll,
   );
   infoRoomBadgeEl.textContent = hasOpenPoll ? "Polling Aktif" : "Room Aktif";
 }
@@ -1702,7 +1713,7 @@ function updateUserList(users) {
       aliasBtn.textContent = "Atur";
       aliasBtn.setAttribute(
         "aria-label",
-        `Atur nama khusus untuk @${user.username}`,
+        `Atur nama kustom untuk @${user.username}`,
       );
       aliasBtn.onclick = () => {
         if (globalThis.innerWidth < 1280) {
@@ -1823,9 +1834,8 @@ function updateRoomList(rooms) {
     subSpan.className = "room-btn-sub";
     if (isDm && room.peer) {
       const online = isUserOnline(room.peer.username);
-      subSpan.textContent = `@${room.peer.username} | ${
-        online ? "Online" : "Offline"
-      }`;
+      subSpan.textContent = `@${room.peer.username} | ${online ? "Online" : "Offline"
+        }`;
     } else {
       subSpan.textContent = room.hasActivePoll
         ? `${room.memberCount} anggota | Polling aktif`
@@ -1983,11 +1993,11 @@ function appendSingleMessage(msg, prevRef) {
 
   const isGrouped = Boolean(
     prevRef &&
-      msgType === "chat" &&
-      prevRef.type === "chat" &&
-      prevRef.username === msg.username &&
-      prevRef.dateKey === dateKey &&
-      ts - prevRef.timestamp <= 120000,
+    msgType === "chat" &&
+    prevRef.type === "chat" &&
+    prevRef.username === msg.username &&
+    prevRef.dateKey === dateKey &&
+    ts - prevRef.timestamp <= 120000,
   );
 
   const template = document.getElementById("message");
@@ -2062,7 +2072,7 @@ function appendSingleMessage(msg, prevRef) {
     imageEl.height = msg.image.height || 360;
 
     const compPart = msg.image.originalSizeBytes &&
-        msg.image.originalSizeBytes > msg.image.sizeBytes
+      msg.image.originalSizeBytes > msg.image.sizeBytes
       ? `Dikompresi: ${formatBytes(msg.image.originalSizeBytes)} -> ${formatBytes(msg.image.sizeBytes)}`
       : `Ukuran: ${formatBytes(msg.image.sizeBytes)}`;
     imageMetaEl.textContent = `${compPart} | ${msg.image.width} x ${msg.image.height}`;
@@ -2467,8 +2477,8 @@ imageSendForm.addEventListener("submit", async (e) => {
     const ext = pendingImageUpload.mimeType.includes("png")
       ? "png"
       : pendingImageUpload.mimeType.includes("jpeg")
-      ? "jpg"
-      : "webp";
+        ? "jpg"
+        : "webp";
     fd.append("file", pendingImageUpload.blob, `image.${ext}`);
     fd.append("width", String(pendingImageUpload.width));
     fd.append("height", String(pendingImageUpload.height));
@@ -2526,7 +2536,7 @@ function renderSavedAliasesList() {
   if (entries.length === 0) {
     const empty = document.createElement("p");
     empty.className = "saved-alias-empty";
-    empty.textContent = "Belum ada nama khusus yang disimpan di akun Anda.";
+    empty.textContent = "Belum ada nama kustom yang disimpan di akun Anda.";
     savedAliasesListEl.appendChild(empty);
     return;
   }
@@ -2561,7 +2571,7 @@ function renderSavedAliasesList() {
     delBtn.textContent = "Hapus";
     delBtn.setAttribute(
       "aria-label",
-      `Hapus nama khusus untuk @${targetUsername}`,
+      `Hapus nama kustom untuk @${targetUsername}`,
     );
     delBtn.onclick = () => submitAliasUpdate(targetUsername, "");
     li.appendChild(delBtn);
@@ -2643,7 +2653,7 @@ async function submitAliasUpdate(targetUsername, aliasValue) {
   if (!res.ok) {
     showInlineError(
       aliasErrorEl,
-      res.data.message || "Gagal menyimpan nama khusus.",
+      res.data.message || "Gagal menyimpan nama kustom.",
     );
     return false;
   }
@@ -2667,7 +2677,7 @@ aliasForm.addEventListener("submit", async (e) => {
   if (target === currentUser?.username) {
     showInlineError(
       aliasErrorEl,
-      "Nama khusus hanya dapat diatur untuk pengguna lain.",
+      "Nama kustom hanya dapat diatur untuk pengguna lain.",
     );
     return;
   }
@@ -2733,6 +2743,7 @@ function openProfileModal(opener = document.activeElement) {
   profileUsernameInput.value = `@${currentUser.username}`;
   profileDisplayNameInput.value = currentUser.displayName;
   profileNewPasswordInput.value = "";
+  setPasswordToggleState(toggleProfilePwBtn, profileNewPasswordInput, false);
   renderAvatar(profileAvatarPreviewEl, currentUser.username);
   selectAvatarSwatch(currentUser.avatarColor || "#3730A3");
   removeAvatarBtn.disabled = !currentUser.avatarUrl;
@@ -2753,6 +2764,11 @@ uploadAvatarBtn.addEventListener("click", () => {
   avatarFileInput.value = "";
   avatarFileInput.click();
 });
+if (profileAvatarCamBtn) {
+  profileAvatarCamBtn.addEventListener("click", () => {
+    uploadAvatarBtn.click();
+  });
+}
 
 avatarFileInput.addEventListener("change", async () => {
   const file = avatarFileInput.files?.[0];

@@ -196,14 +196,47 @@ export default class ChatServer {
 
   public async init(): Promise<void> {
     if (this.authService) {
-      this.authService.setOnUsersChanged(() => this.schedulePersist());
+      if (this.storage.usesGranularWrites) {
+        this.authService.setGranularHooks({
+          onUserUpserted: (user) =>
+            this.persistGranular(() => this.storage.upsertUser!(user)),
+          onAliasChanged: (owner, target, alias) =>
+            this.persistGranular(() =>
+              this.storage.setUserAlias!(owner, target, alias)
+            ),
+          onSessionChanged: (change) => {
+            if (change.action === "upsert") {
+              this.persistGranular(() =>
+                this.storage.upsertSession!(change.session)
+              );
+            } else {
+              this.persistGranular(() =>
+                this.storage.deleteSession!(change.token)
+              );
+            }
+          },
+        });
+      } else {
+        this.authService.setOnUsersChanged(() => this.schedulePersist());
+        this.authService.setGranularHooks({
+          onSessionChanged: () => this.schedulePersist(),
+        });
+      }
     }
 
     const saved = await this.storage.load();
-    if (!saved) return;
+    if (!saved) {
+      if (this.storage.usesGranularWrites) {
+        await this.storage.upsertRoom?.({ name: "global", kind: "group" });
+      }
+      return;
+    }
 
     if (this.authService && Array.isArray(saved.users)) {
       this.authService.hydrateUsers(saved.users);
+    }
+    if (this.authService && Array.isArray(saved.sessions)) {
+      this.authService.hydrateSessions(saved.sessions);
     }
 
     if (!Array.isArray(saved.rooms)) return;
@@ -285,6 +318,7 @@ export default class ChatServer {
       });
     }
 
+    const hadSavedGlobal = saved.rooms.some((r) => r?.name === "global");
     if (!this.rooms.has("global")) {
       this.rooms.set("global", {
         name: "global",
@@ -294,6 +328,9 @@ export default class ChatServer {
         poll: null,
         messages: [],
       });
+    }
+    if (this.storage.usesGranularWrites && !hadSavedGlobal) {
+      await this.storage.upsertRoom?.({ name: "global", kind: "group" });
     }
   }
 
@@ -674,7 +711,12 @@ export default class ChatServer {
           if (roomObj.messages.length > MAX_ROOM_MESSAGES) {
             roomObj.messages.shift();
           }
-          this.schedulePersist();
+          if (this.storage.usesGranularWrites && this.storage.insertMessage) {
+            const insertMessage = this.storage.insertMessage.bind(this.storage);
+            this.persistGranular(() => insertMessage(chatMsg));
+          } else {
+            this.schedulePersist();
+          }
         }
         this.broadcastToRoom(room, {
           event: "send-message",
@@ -721,7 +763,14 @@ export default class ChatServer {
           poll: null,
           messages: [],
         });
-        this.schedulePersist();
+        if (this.storage.usesGranularWrites && this.storage.upsertRoom) {
+          const upsertRoom = this.storage.upsertRoom.bind(this.storage);
+          this.persistGranular(() =>
+            upsertRoom({ name: normalized, kind: "group" })
+          );
+        } else {
+          this.schedulePersist();
+        }
         this.broadcastRooms();
 
         const socket = this.connectedClients.get(username);
@@ -780,7 +829,18 @@ export default class ChatServer {
             poll: null,
             messages: [],
           });
-          this.schedulePersist();
+          if (this.storage.usesGranularWrites && this.storage.upsertRoom) {
+            const upsertRoom = this.storage.upsertRoom.bind(this.storage);
+            this.persistGranular(() =>
+              upsertRoom({
+                name: dmRoomName,
+                kind: "dm",
+                participants: pair,
+              })
+            );
+          } else {
+            this.schedulePersist();
+          }
           this.broadcastRooms();
         }
 
@@ -929,7 +989,22 @@ export default class ChatServer {
         if (targetRoomObj.messages.length > MAX_ROOM_MESSAGES) {
           targetRoomObj.messages.shift();
         }
-        this.schedulePersist();
+        if (
+          this.storage.usesGranularWrites &&
+          this.storage.upsertPoll &&
+          this.storage.insertMessage
+        ) {
+          const upsertPoll = this.storage.upsertPoll.bind(this.storage);
+          const insertMessage = this.storage.insertMessage.bind(this.storage);
+          const pollCopy = structuredClone(serializedPoll);
+          const msgCopy = structuredClone(pollMsg);
+          this.persistGranular(async () => {
+            await upsertPoll(pollCopy);
+            await insertMessage(msgCopy);
+          });
+        } else {
+          this.schedulePersist();
+        }
 
         this.broadcastToRoom(targetRoomObj.name, {
           event: "send-message",
@@ -1029,7 +1104,23 @@ export default class ChatServer {
           }
         }
 
-        this.schedulePersist();
+        if (
+          this.storage.usesGranularWrites &&
+          this.storage.replaceUserPollVotes
+        ) {
+          const replaceUserPollVotes = this.storage.replaceUserPollVotes.bind(
+            this.storage,
+          );
+          const selectedOptions = Object.entries(pollObj.votes)
+            .filter(([, voters]) => voters.includes(username))
+            .map(([opt]) => opt);
+          const pollId = pollObj.id;
+          this.persistGranular(() =>
+            replaceUserPollVotes(pollId, username, selectedOptions)
+          );
+        } else {
+          this.schedulePersist();
+        }
 
         this.broadcastToRoom(data.room, {
           event: "poll-updated",
@@ -1088,7 +1179,13 @@ export default class ChatServer {
           roomObj.poll.closedAt = pollObj.closedAt;
         }
 
-        this.schedulePersist();
+        if (this.storage.usesGranularWrites && this.storage.upsertPoll) {
+          const upsertPoll = this.storage.upsertPoll.bind(this.storage);
+          const pollCopy = structuredClone(pollObj);
+          this.persistGranular(() => upsertPoll(pollCopy));
+        } else {
+          this.schedulePersist();
+        }
 
         this.broadcastToRoom(data.room, {
           event: "poll-updated",
@@ -1101,7 +1198,20 @@ export default class ChatServer {
     }
   }
 
+  private persistGranular(task: () => Promise<void>): void {
+    const next = this.pendingPersist
+      .catch(() => {})
+      .then(() => task())
+      .catch((err) => {
+        console.error("Failed to persist relational update:", err);
+      });
+    this.pendingPersist = next;
+  }
+
   private schedulePersist(): void {
+    if (this.storage.usesGranularWrites) {
+      return;
+    }
     if (this.persistDebounceMs <= 0) {
       this.pendingPersist = this.writeStateNow();
       return;
@@ -1125,7 +1235,12 @@ export default class ChatServer {
         poll: room.poll ? this.serializePoll(room.poll) : null,
         messages: room.messages,
       })),
-      ...(this.authService ? { users: this.authService.exportUsers() } : {}),
+      ...(this.authService
+        ? {
+          users: this.authService.exportUsers(),
+          sessions: this.authService.exportSessions(),
+        }
+        : {}),
     };
     return this.storage.save(state);
   }

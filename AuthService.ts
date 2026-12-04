@@ -1,4 +1,4 @@
-import { PersistedUser } from "./ChatStorage.ts";
+import { PersistedSession, PersistedUser } from "./ChatStorage.ts";
 
 export const AVATAR_COLORS = [
   "#3730A3", // Indigo (9.93:1 with white)
@@ -108,9 +108,20 @@ function pickDefaultAvatarColor(username: string): string {
   return AVATAR_COLORS[sum];
 }
 
+export type SessionChangeEvent =
+  | { action: "upsert"; session: PersistedSession }
+  | { action: "delete"; token: string };
+
 export type AuthServiceOptions = {
   pagePassword: string;
   onUsersChanged?: () => void;
+  onUserUpserted?: (user: PersistedUser) => void;
+  onAliasChanged?: (
+    ownerUsername: string,
+    targetUsername: string,
+    alias: string | null,
+  ) => void;
+  onSessionChanged?: (change: SessionChangeEvent) => void;
 };
 
 export default class AuthService {
@@ -119,14 +130,38 @@ export default class AuthService {
   private sessions = new Map<string, SessionRecord>();
   private users = new Map<string, PersistedUser>();
   private onUsersChanged?: () => void;
+  private onUserUpserted?: (user: PersistedUser) => void;
+  private onAliasChanged?: (
+    ownerUsername: string,
+    targetUsername: string,
+    alias: string | null,
+  ) => void;
+  private onSessionChanged?: (change: SessionChangeEvent) => void;
 
   constructor(options: AuthServiceOptions) {
     this.pagePasswordBytes = new TextEncoder().encode(options.pagePassword);
     this.onUsersChanged = options.onUsersChanged;
+    this.onUserUpserted = options.onUserUpserted;
+    this.onAliasChanged = options.onAliasChanged;
+    this.onSessionChanged = options.onSessionChanged;
   }
 
   public setOnUsersChanged(cb: () => void): void {
     this.onUsersChanged = cb;
+  }
+
+  public setGranularHooks(hooks: {
+    onUserUpserted?: (user: PersistedUser) => void;
+    onAliasChanged?: (
+      ownerUsername: string,
+      targetUsername: string,
+      alias: string | null,
+    ) => void;
+    onSessionChanged?: (change: SessionChangeEvent) => void;
+  }): void {
+    this.onUserUpserted = hooks.onUserUpserted;
+    this.onAliasChanged = hooks.onAliasChanged;
+    this.onSessionChanged = hooks.onSessionChanged;
   }
 
   public hydrateUsers(savedUsers: PersistedUser[] | undefined): void {
@@ -186,6 +221,55 @@ export default class AuthService {
     return [...this.users.values()].map((u) => structuredClone(u));
   }
 
+  public hydrateSessions(savedSessions: PersistedSession[] | undefined): void {
+    if (!Array.isArray(savedSessions)) return;
+    const now = Date.now();
+    for (const s of savedSessions) {
+      if (
+        !s ||
+        typeof s.token !== "string" ||
+        s.token.length === 0 ||
+        typeof s.expiresAt !== "number" ||
+        s.expiresAt <= now
+      ) {
+        continue;
+      }
+      if (s.kind === "page") {
+        this.pageTokens.set(s.token, { expiresAt: s.expiresAt });
+      } else if (
+        s.kind === "user" &&
+        typeof s.username === "string" &&
+        s.username.length > 0
+      ) {
+        this.sessions.set(s.token, {
+          username: s.username.toLowerCase(),
+          expiresAt: s.expiresAt,
+        });
+      }
+    }
+  }
+
+  public exportSessions(): PersistedSession[] {
+    const now = Date.now();
+    const out: PersistedSession[] = [];
+    for (const [token, rec] of this.pageTokens.entries()) {
+      if (rec.expiresAt > now) {
+        out.push({ token, kind: "page", expiresAt: rec.expiresAt });
+      }
+    }
+    for (const [token, rec] of this.sessions.entries()) {
+      if (rec.expiresAt > now) {
+        out.push({
+          token,
+          kind: "user",
+          username: rec.username,
+          expiresAt: rec.expiresAt,
+        });
+      }
+    }
+    return out;
+  }
+
   public unlockPage(
     candidatePassword: string,
   ): AuthResult<{ pageToken: string }> {
@@ -203,8 +287,11 @@ export default class AuthService {
     }
 
     const pageToken = generateSecureToken();
-    this.pageTokens.set(pageToken, {
-      expiresAt: Date.now() + PAGE_TOKEN_TTL_MS,
+    const expiresAt = Date.now() + PAGE_TOKEN_TTL_MS;
+    this.pageTokens.set(pageToken, { expiresAt });
+    this.onSessionChanged?.({
+      action: "upsert",
+      session: { token: pageToken, kind: "page", expiresAt },
     });
     return { ok: true, data: { pageToken } };
   }
@@ -215,6 +302,7 @@ export default class AuthService {
     if (!rec) return false;
     if (Date.now() > rec.expiresAt) {
       this.pageTokens.delete(pageToken);
+      this.onSessionChanged?.({ action: "delete", token: pageToken });
       return false;
     }
     return true;
@@ -226,9 +314,11 @@ export default class AuthService {
   ): void {
     if (pageToken) {
       this.pageTokens.delete(pageToken);
+      this.onSessionChanged?.({ action: "delete", token: pageToken });
     }
     if (sessionToken) {
       this.sessions.delete(sessionToken);
+      this.onSessionChanged?.({ action: "delete", token: sessionToken });
     }
   }
 
@@ -285,6 +375,7 @@ export default class AuthService {
     };
 
     this.users.set(username, account);
+    this.onUserUpserted?.(structuredClone(account));
     this.onUsersChanged?.();
 
     const sessionToken = this.createSession(username, rememberMe);
@@ -338,6 +429,7 @@ export default class AuthService {
   public logout(sessionToken: string | null | undefined): void {
     if (sessionToken) {
       this.sessions.delete(sessionToken);
+      this.onSessionChanged?.({ action: "delete", token: sessionToken });
     }
   }
 
@@ -349,6 +441,7 @@ export default class AuthService {
     if (!rec) return null;
     if (Date.now() > rec.expiresAt) {
       this.sessions.delete(sessionToken);
+      this.onSessionChanged?.({ action: "delete", token: sessionToken });
       return null;
     }
     const account = this.users.get(rec.username);
@@ -461,6 +554,7 @@ export default class AuthService {
       account.passwordSalt = salt;
     }
 
+    this.onUserUpserted?.(structuredClone(account));
     this.onUsersChanged?.();
     return { ok: true, data: this.toOwnerProfile(account) };
   }
@@ -483,21 +577,23 @@ export default class AuthService {
       return {
         ok: false,
         code: "INVALID_TARGET",
-        message: "Nama khusus hanya dapat diatur untuk pengguna lain.",
+        message: "Nama kustom hanya dapat diatur untuk pengguna lain.",
       };
     }
 
     const cleanedAlias = rawAlias.trim();
     if (cleanedAlias.length === 0) {
       delete owner.aliases[target];
+      this.onAliasChanged?.(owner.username, target, null);
     } else if (cleanedAlias.length > MAX_ALIAS_LENGTH) {
       return {
         ok: false,
         code: "INVALID_ALIAS",
-        message: `Nama khusus maksimal ${MAX_ALIAS_LENGTH} karakter.`,
+        message: `Nama kustom maksimal ${MAX_ALIAS_LENGTH} karakter.`,
       };
     } else {
       owner.aliases[target] = cleanedAlias;
+      this.onAliasChanged?.(owner.username, target, cleanedAlias);
     }
 
     this.onUsersChanged?.();
@@ -507,9 +603,14 @@ export default class AuthService {
   private createSession(username: string, rememberMe: boolean): string {
     const token = generateSecureToken();
     const ttl = rememberMe ? SESSION_TTL_LONG_MS : SESSION_TTL_SHORT_MS;
+    const expiresAt = Date.now() + ttl;
     this.sessions.set(token, {
       username,
-      expiresAt: Date.now() + ttl,
+      expiresAt,
+    });
+    this.onSessionChanged?.({
+      action: "upsert",
+      session: { token, kind: "user", username, expiresAt },
     });
     return token;
   }

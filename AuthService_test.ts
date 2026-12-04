@@ -24,19 +24,19 @@ Deno.test("page password gate unlock, verification, and lock lifecycle", () => {
 Deno.test("account registration, PBKDF2 login, profile update, and logout", async () => {
   const auth = new AuthService({ pagePassword: "demo" });
 
-  const reg = await auth.register("Rizky", "sandi123", "Rizky Rahmadian", true);
+  const reg = await auth.register("JhonDoe", "sandi123", "Jhon Doe", true);
   assertEquals(reg.ok, true);
   if (!reg.ok) return;
 
-  assertEquals(reg.data.user.username, "rizky");
-  assertEquals(reg.data.user.displayName, "Rizky Rahmadian");
+  assertEquals(reg.data.user.username, "jhondoe");
+  assertEquals(reg.data.user.displayName, "Jhon Doe");
   assertEquals(
     (AVATAR_COLORS as readonly string[]).includes(reg.data.user.avatarColor),
     true,
   );
 
   // Duplicate username rejected
-  const dup = await auth.register("rizky", "sandi123");
+  const dup = await auth.register("jhondoe", "sandi123");
   assertEquals(dup.ok, false);
   if (!dup.ok) assertEquals(dup.code, "USERNAME_EXISTS");
 
@@ -46,33 +46,33 @@ Deno.test("account registration, PBKDF2 login, profile update, and logout", asyn
   if (!sys.ok) assertEquals(sys.code, "INVALID_USERNAME");
 
   // Password login verification
-  const badLogin = await auth.login("rizky", "wrongpass");
+  const badLogin = await auth.login("jhondoe", "wrongpass");
   assertEquals(badLogin.ok, false);
 
-  const goodLogin = await auth.login("rizky", "sandi123");
+  const goodLogin = await auth.login("jhondoe", "sandi123");
   assertEquals(goodLogin.ok, true);
   if (!goodLogin.ok) return;
 
   // Profile update + password change
-  const updated = await auth.updateProfile("rizky", {
-    displayName: "Rizky R.",
+  const updated = await auth.updateProfile("jhondoe", {
+    displayName: "Jhon D.",
     avatarColor: "#0F766E",
     avatarUrl: "/uploads/avatars/123e4567-e89b-12d3-a456-426614174000.webp",
     newPassword: "new-password-99",
   });
   assertEquals(updated.ok, true);
   if (updated.ok) {
-    assertEquals(updated.data.displayName, "Rizky R.");
+    assertEquals(updated.data.displayName, "Jhon D.");
     assertEquals(updated.data.avatarColor, "#0F766E");
     assertExists(updated.data.avatarUrl);
   }
 
   // Old password fails, new password succeeds
-  assertEquals((await auth.login("rizky", "sandi123")).ok, false);
-  assertEquals((await auth.login("rizky", "new-password-99")).ok, true);
+  assertEquals((await auth.login("jhondoe", "sandi123")).ok, false);
+  assertEquals((await auth.login("jhondoe", "new-password-99")).ok, true);
 
   // Public profile never leaks passwordHash or aliases
-  const pub = auth.getPublicProfile("rizky") as Record<string, unknown>;
+  const pub = auth.getPublicProfile("jhondoe") as Record<string, unknown>;
   assertEquals("passwordHash" in pub, false);
   assertEquals("aliases" in pub, false);
 
