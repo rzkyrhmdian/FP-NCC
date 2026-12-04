@@ -1,0 +1,179 @@
+/* =========================================================
+   RESPONSIVE STATE 2: TABLET / LAPTOP (1024px - 1279px)
+   Left sidebar stays visible; Right Info Panel becomes drawer
+   ========================================================= */
+@media (max-width: 1279px) {
+  .app-sidebar {
+    width: 300px;
+  }
+
+  .right-info-panel {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(344px, 88vw);
+    z-index: 40;
+    transform: translateX(100%);
+    transition: transform 200ms ease-out;
+    box-shadow: -8px 0 24px rgba(15, 23, 42, 0.14);
+  }
+
+  .right-info-panel.collapsed {
+    display: flex;
+  }
+
+  .right-info-panel.open {
+    transform: translateX(0);
+  }
+}
+
+/* =========================================================
+   RESPONSIVE STATE 1: MOBILE & COMPACT TABLET (< 1024px)
+   1-column chat; Left Sidebar (no close X, dismiss via backdrop) & Right Panel are drawers
+   ========================================================= */
+@media (max-width: 1023px) {
+  .header-menu-btn {
+    display: inline-flex;
+  }
+
+  .app-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(300px, 84vw);
+    z-index: 40;
+    transform: translateX(-100%);
+    transition: transform 200ms ease-out;
+    box-shadow: 8px 0 24px rgba(15, 23, 42, 0.24);
+  }
+
+  .app-sidebar.open {
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 767px) {
+  .mobile-only {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .auth-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auth-rail {
+    display: none;
+  }
+
+  .auth-main {
+    justify-content: flex-start;
+    padding: 0;
+  }
+
+  .mobile-auth-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    background-color: var(--bg-rail);
+    color: var(--text-rail);
+    border-bottom: 1px solid var(--border-rail);
+  }
+
+  .mobile-brand-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  .mobile-brand {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .mobile-stage-badge {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 0.25rem 0.6rem;
+    border-radius: 9999px;
+    background-color: var(--bg-rail-hover);
+    color: var(--text-rail);
+  }
+
+  .mobile-stage-active {
+    background-color: var(--accent-primary);
+    color: #FFFFFF;
+  }
+
+  .auth-card {
+    width: calc(100% - 1.5rem);
+    margin: 1rem 0.75rem;
+    padding: 1.35rem;
+    border-radius: 18px;
+  }
+
+  .chat-header {
+    padding: 0 1rem;
+  }
+
+  .in-chat-search-bar {
+    padding: 0.5rem 1rem;
+  }
+
+  .pinned-poll-section {
+    padding: 0.625rem 0.875rem 0;
+  }
+
+  .conversation-feed {
+    padding: 1rem;
+  }
+
+  .message-item {
+    max-width: 88%;
+  }
+
+  .composer-footer {
+    padding: 0.65rem 0.875rem;
+  }
+
+  .typing-indicator {
+    padding: 0.2rem 1rem 0.4rem;
+  }
+
+  .header-menu-btn,
+  .header-icon-btn,
+  .composer-icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .user-dm-btn {
+    min-height: 36px;
+  }
+
+  .user-alias-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .filter-pill {
+    min-height: 30px;
+    padding: 0.28rem 0.56rem;
+  }
+
+  .compression-stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

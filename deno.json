@@ -1,10 +1,10 @@
 {
   "tasks": {
-    "dev": "deno run --allow-net --allow-read --allow-write --allow-env --watch main.ts",
-    "start": "deno run --allow-net --allow-read --allow-write --allow-env main.ts",
-    "test": "deno test --allow-read --allow-write",
-    "check": "deno check main.ts ChatServer.ts ChatStorage.ts SupabaseStorage.ts AuthService.ts MediaStore.ts ChatServer_test.ts AuthService_test.ts SupabaseStorage_test.ts",
-    "lint": "deno lint main.ts ChatServer.ts ChatStorage.ts SupabaseStorage.ts AuthService.ts MediaStore.ts ChatServer_test.ts AuthService_test.ts SupabaseStorage_test.ts public/app.js"
+    "dev": "deno run --allow-net --allow-read --allow-write --allow-env --watch server/main.ts",
+    "start": "deno run --allow-net --allow-read --allow-write --allow-env server/main.ts",
+    "test": "deno test --allow-read --allow-write server/",
+    "check": "deno check server/main.ts server/ChatServer.ts server/ChatStorage.ts server/SupabaseStorage.ts server/AuthService.ts server/MediaStore.ts server/ChatServer_test.ts server/AuthService_test.ts server/SupabaseStorage_test.ts",
+    "lint": "deno lint server/ public/js/"
   },
   "imports": {
     "@oak/oak": "jsr:@oak/oak@^17.1.4",

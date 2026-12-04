@@ -4,10 +4,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FP-NCC Chat &amp; Polling</title>
+  <title>Chat Anti Selek</title>
   <link rel="icon" type="image/png" href="/logo.png" />
   <link rel="stylesheet" href="/style.css" />
-  <script defer type="module" src="/app.js"></script>
+  <script defer type="module" src="/js/main.js"></script>
 </head>
 
 <body>
@@ -75,7 +75,15 @@
       </div>
 
       <section class="auth-card" aria-labelledby="gate-title">
-        <span class="stage-chip">Tahap 1 dari 2</span>
+        <div class="auth-card-head">
+          <span class="modal-header-badge" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+              <path fill-rule="evenodd" clip-rule="evenodd"
+                d="M12.516 2.17a.75.75 0 0 0-1.032 0 11.209 11.209 0 0 1-7.877 3.08.75.75 0 0 0-.722.515A12.74 12.74 0 0 0 2.25 9.75c0 5.942 4.064 10.933 9.563 12.348a.749.749 0 0 0 .374 0c5.499-1.415 9.563-6.406 9.563-12.348 0-1.39-.223-2.73-.635-3.985a.75.75 0 0 0-.722-.516l-.143.001c-2.996 0-5.717-1.17-7.734-3.08Zm3.094 8.016a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z" />
+            </svg>
+          </span>
+          <span class="stage-chip">Tahap 1 dari 2</span>
+        </div>
         <h2 id="gate-title">Masukkan Kata Sandi Halaman</h2>
         <p class="auth-card-desc">
           Halaman chat ini dilindungi kata sandi akses. Masukkan kata sandi halaman terlebih dahulu
@@ -84,7 +92,13 @@
 
         <form id="gate-form" class="auth-form" novalidate>
           <div class="field-group">
-            <label for="gate-password">Kata sandi halaman</label>
+            <label for="gate-password" class="field-label-with-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                  d="M12 1.5a5.25 5.25 0 0 0-5.25 5.25v3a3 3 0 0 0-3 3v6.75a3 3 0 0 0 3 3h10.5a3 3 0 0 0 3-3v-6.75a3 3 0 0 0-3-3v-3c0-2.9-2.35-5.25-5.25-5.25Zm3.75 8.25v-3a3.75 3.75 0 1 0-7.5 0v3h7.5Z" />
+              </svg>
+              <span>Kata sandi halaman</span>
+            </label>
             <div class="password-input-row">
               <input type="password" id="gate-password" placeholder="Masukkan kata sandi halaman"
                 autocomplete="current-password" required />
@@ -114,7 +128,12 @@
           <p id="gate-error" class="field-error" role="alert" hidden></p>
 
           <button type="submit" id="gate-submit-btn" class="primary-submit-btn">
-            Buka Halaman
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+            </svg>
+            <span>Buka Halaman</span>
           </button>
         </form>
 
@@ -186,7 +205,18 @@
       </div>
 
       <section class="auth-card" aria-labelledby="auth-title">
-        <div class="unlocked-banner">Akses halaman terverifikasi | Tahap 2 dari 2</div>
+        <div class="auth-card-head">
+          <span class="modal-header-badge" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+              <path fill-rule="evenodd" clip-rule="evenodd"
+                d="M18.685 19.097A9.723 9.723 0 0 0 21.75 12c0-5.385-4.365-9.75-9.75-9.75S2.25 6.615 2.25 12a9.723 9.723 0 0 0 3.065 7.097A9.716 9.716 0 0 0 12 21.75a9.716 9.716 0 0 0 6.685-2.653Zm-12.54-1.285A7.486 7.486 0 0 1 12 15a7.486 7.486 0 0 1 5.855 2.812A8.224 8.224 0 0 1 12 20.25a8.224 8.224 0 0 1-5.855-2.438ZM15.75 9a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
+            </svg>
+          </span>
+          <div class="unlocked-banner">
+            <span class="info-badge-dot" aria-hidden="true"></span>
+            <span>Terverifikasi &middot; Tahap 2 dari 2</span>
+          </div>
+        </div>
 
         <div class="auth-tabs" role="tablist" aria-label="Pilih mode masuk atau daftar">
           <button type="button" id="tab-login" class="auth-tab auth-tab-active" role="tab" aria-selected="true">
@@ -205,19 +235,37 @@
 
         <form id="auth-form" class="auth-form" novalidate>
           <div class="field-group">
-            <label for="auth-username">Username</label>
+            <label for="auth-username" class="field-label-with-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                  d="M7.5 6a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0ZM3.751 20.105a8.25 8.25 0 0 1 16.498 0 .75.75 0 0 1-.437.695A18.683 18.683 0 0 1 12 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 0 1-.437-.695Z" />
+              </svg>
+              <span>Username</span>
+            </label>
             <input type="text" id="auth-username" maxlength="30" placeholder="Contoh: jhondoe" autocomplete="username"
               required />
           </div>
 
           <div id="auth-display-name-group" class="field-group" hidden>
-            <label for="auth-display-name">Nama tampilan default (opsional)</label>
+            <label for="auth-display-name" class="field-label-with-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                  d="M5.25 2.25a3 3 0 0 0-3 3v4.318a3 3 0 0 0 .879 2.121l9.58 9.581c.92.92 2.39 1.186 3.548.428a18.849 18.849 0 0 0 5.441-5.44c.758-1.16.492-2.629-.428-3.548l-9.58-9.581a3 3 0 0 0-2.122-.879H5.25ZM6.375 7.5a1.125 1.125 0 1 0 0-2.25 1.125 1.125 0 0 0 0 2.25Z" />
+              </svg>
+              <span>Nama tampilan default (opsional)</span>
+            </label>
             <input type="text" id="auth-display-name" maxlength="40" placeholder="Contoh: Jhon Doe"
               autocomplete="name" />
           </div>
 
           <div class="field-group">
-            <label for="auth-password">Kata sandi</label>
+            <label for="auth-password" class="field-label-with-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                  d="M12 1.5a5.25 5.25 0 0 0-5.25 5.25v3a3 3 0 0 0-3 3v6.75a3 3 0 0 0 3 3h10.5a3 3 0 0 0 3-3v-6.75a3 3 0 0 0-3-3v-3c0-2.9-2.35-5.25-5.25-5.25Zm3.75 8.25v-3a3.75 3.75 0 1 0-7.5 0v3h7.5Z" />
+              </svg>
+              <span>Kata sandi</span>
+            </label>
             <div class="password-input-row">
               <input type="password" id="auth-password" maxlength="128" placeholder="Minimal 6 karakter"
                 autocomplete="current-password" required />
@@ -290,64 +338,88 @@
         </button>
       </div>
 
-      <!-- Sidebar Room Search -->
-      <div class="sidebar-search-wrap">
-        <label for="sidebar-search" class="sr-only">Cari obrolan</label>
-        <svg class="sidebar-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="8" />
-          <path d="m21 21-4.3-4.3" />
-        </svg>
-        <input type="search" id="sidebar-search" class="sidebar-search-input" placeholder="Cari obrolan..."
-          autocomplete="off" />
+      <!-- Search & Single-Row Filter Bar -->
+      <div class="sidebar-controls-block">
+        <div class="sidebar-search-wrap">
+          <label for="sidebar-search" class="sr-only">Cari obrolan</label>
+          <svg class="sidebar-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input type="search" id="sidebar-search" class="sidebar-search-input" placeholder="Cari obrolan..."
+            autocomplete="off" />
+          <button type="button" id="clear-sidebar-search-btn" class="sidebar-search-clear"
+            aria-label="Hapus pencarian obrolan" hidden>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div id="room-filter-pills" class="filter-pills" role="group" aria-label="Filter daftar obrolan">
+          <button type="button" class="filter-pill filter-pill-active" data-filter="all" aria-pressed="true">
+            Semua
+          </button>
+          <button type="button" class="filter-pill" data-filter="dm" aria-pressed="false">
+            Personal
+          </button>
+          <button type="button" class="filter-pill" data-filter="group" aria-pressed="false">
+            Grup
+          </button>
+          <button type="button" class="filter-pill" data-filter="unread" aria-pressed="false">
+            <span>Belum Dibaca</span>
+            <span id="unread-filter-badge" class="filter-unread-badge" hidden>0</span>
+          </button>
+        </div>
       </div>
 
-      <!-- Sidebar Room Filter Pills -->
-      <div id="room-filter-pills" class="filter-pills" role="group" aria-label="Filter daftar obrolan">
-        <button type="button" class="filter-pill filter-pill-active" data-filter="all" aria-pressed="true">
-          Semua
-        </button>
-        <button type="button" class="filter-pill" data-filter="dm" aria-pressed="false">
-          Personal
-        </button>
-        <button type="button" class="filter-pill" data-filter="group" aria-pressed="false">
-          Grup
-        </button>
-        <button type="button" class="filter-pill" data-filter="unread" aria-pressed="false">
-          Belum Dibaca
-        </button>
-      </div>
-
-      <!-- Scrollable Room List -->
+      <!-- Scrollable Grouped Conversation List -->
       <nav class="sidebar-rooms-nav scroll-dark" aria-label="Ruang obrolan">
-        <ul id="rooms" class="room-list"></ul>
-        <p id="rooms-empty" class="sidebar-empty" hidden>Tidak ada room yang cocok.</p>
+        <div id="rooms" class="room-list"></div>
+        <div id="rooms-empty" class="sidebar-empty" hidden>
+          <span class="sidebar-empty-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.5 14.9A9 9 0 0 0 9.1 3.5" />
+              <path d="m2 2 20 20" />
+              <path d="M5.6 5.6C3 8.3 2.2 12.5 4 16l-2 6 6-2c3.4 1.8 7.6 1.1 10.3-1.7" />
+            </svg>
+          </span>
+          <strong>Tidak ada obrolan</strong>
+          <p>Coba ubah filter atau kata kunci pencarian.</p>
+        </div>
       </nav>
 
-      <!-- Bottom User Profile Bar -->
+      <!-- Elevated Bottom User Profile Dock -->
       <div class="sidebar-profile-bar">
-        <div class="sidebar-profile-identity">
-          <div class="avatar-status-wrap">
-            <span id="sidebar-user-avatar" class="avatar avatar-36" aria-hidden="true"></span>
-            <span id="sidebar-online-dot" class="avatar-presence-dot" aria-hidden="true"></span>
+        <div class="sidebar-profile-card">
+          <div class="sidebar-profile-identity">
+            <div class="avatar-status-wrap">
+              <span id="sidebar-user-avatar" class="avatar avatar-36" aria-hidden="true"></span>
+              <span id="sidebar-online-dot" class="avatar-presence-dot" aria-hidden="true"></span>
+            </div>
+            <div class="sidebar-profile-text">
+              <strong id="sidebar-user-name" class="sidebar-profile-name">Pengguna</strong>
+              <span class="sidebar-profile-status">
+                <span id="sidebar-user-handle" class="sidebar-profile-handle">@user</span>
+                <span class="sidebar-status-sep" aria-hidden="true">&middot;</span>
+                <span id="sidebar-status-label" class="sidebar-status-label">Online</span>
+              </span>
+            </div>
           </div>
-          <div class="sidebar-profile-text">
-            <strong id="sidebar-user-name" class="sidebar-profile-name">Pengguna</strong>
-            <span class="sidebar-profile-status">
-              <span id="sidebar-status-mini-dot" class="sidebar-mini-dot" aria-hidden="true"></span>
-              <span id="sidebar-user-handle" class="sidebar-profile-handle">@user</span>
-            </span>
-          </div>
+          <button type="button" id="open-profile-btn" class="rail-ghost-btn" title="Pengaturan profil &amp; foto"
+            aria-label="Pengaturan profil dan foto">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path
+                d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
         </div>
-        <button type="button" id="open-profile-btn" class="rail-ghost-btn" title="Pengaturan profil &amp; foto"
-          aria-label="Pengaturan profil dan foto">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path
-              d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-        </button>
       </div>
     </aside>
 
@@ -368,15 +440,14 @@
 
           <div class="avatar-status-wrap" aria-hidden="true">
             <div id="header-room-avatar" class="chat-header-room-badge">#</div>
-            <span id="header-online-dot" class="header-presence-dot"></span>
+            <span id="header-online-dot" class="header-presence-dot" hidden></span>
           </div>
 
           <div class="chat-header-title-wrap" aria-live="polite">
             <h2 id="header-room" class="header-room">#global</h2>
             <p id="connection-status" class="header-status-line status-connecting">
-              <span id="connection-status-text">Menyambungkan</span>
-              <span aria-hidden="true">&middot;</span>
-              <span id="header-room-members">0 anggota</span>
+              <span id="connection-status-text">Menyambungkan...</span>
+              <span id="header-room-members" hidden>0 anggota aktif</span>
             </p>
           </div>
         </div>
@@ -531,7 +602,7 @@
     <aside id="right-info-panel" class="right-info-panel" aria-label="Info room dan pengguna online">
       <div class="info-panel-header">
         <h2>Info Room</h2>
-        <button type="button" id="close-info-panel-btn" class="header-icon-btn" title="Tutup panel"
+        <button type="button" id="close-info-panel-btn" class="header-icon-btn info-close-btn" title="Tutup Info Room"
           aria-label="Tutup panel info">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -542,53 +613,66 @@
       </div>
 
       <div class="info-panel-body scroll-light">
-        <!-- Room Summary -->
-        <div class="info-room-summary">
-          <div id="info-room-emblem" class="info-room-emblem" aria-hidden="true">#</div>
-          <h3 id="info-room-name" class="info-room-name">#global</h3>
-          <p id="info-room-meta" class="info-room-meta">0 anggota di room ini</p>
-          <span class="info-room-badge">
-            <span class="info-badge-dot" aria-hidden="true"></span>
-            <span id="info-room-badge">Room Aktif</span>
-          </span>
-        </div>
+        <!-- Room Hero Card (Soft Sage Surface + Tactile Quick Actions) -->
+        <div class="info-room-hero">
+          <div class="info-room-summary">
+            <div id="info-room-emblem" class="info-room-emblem" aria-hidden="true">#</div>
+            <div class="info-room-title-row">
+              <h3 id="info-room-name" class="info-room-name">#global</h3>
+              <span id="info-room-badge-wrap" class="info-room-badge">
+                <span class="info-badge-dot" aria-hidden="true"></span>
+                <span id="info-room-badge">Aktif</span>
+              </span>
+            </div>
+            <p id="info-room-meta" class="info-room-meta">0 anggota di room ini &middot; Room publik</p>
+          </div>
 
-        <!-- Quick Real Actions -->
-        <div class="info-quick-actions">
-          <button type="button" id="info-search-btn" class="info-quick-btn">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="8" />
-              <path d="m21 21-4.3-4.3" />
-            </svg>
-            <span>Cari</span>
-          </button>
-          <button type="button" id="info-poll-btn" class="info-quick-btn">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="18" x2="18" y1="20" y2="10" />
-              <line x1="12" x2="12" y1="20" y2="4" />
-              <line x1="6" x2="6" y1="20" y2="14" />
-            </svg>
-            <span>Polling</span>
-          </button>
-          <button type="button" id="manage-aliases-btn" class="info-quick-btn">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M19 8v6" />
-              <path d="M22 11h-6" />
-            </svg>
-            <span>Alias (<span id="alias-count">0</span>)</span>
-          </button>
+          <div class="info-quick-actions">
+            <button type="button" id="info-search-btn" class="info-quick-btn">
+              <span class="info-quick-icon-box" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+              </span>
+              <span>Cari</span>
+            </button>
+            <button type="button" id="info-poll-btn" class="info-quick-btn">
+              <span class="info-quick-icon-box" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" x2="18" y1="20" y2="10" />
+                  <line x1="12" x2="12" y1="20" y2="4" />
+                  <line x1="6" x2="6" y1="20" y2="14" />
+                </svg>
+              </span>
+              <span>Polling</span>
+            </button>
+            <button type="button" id="manage-aliases-btn" class="info-quick-btn">
+              <span class="info-quick-icon-box" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M19 8v6" />
+                  <path d="M22 11h-6" />
+                </svg>
+              </span>
+              <span>Alias</span>
+              <span id="alias-count" class="info-quick-badge">0</span>
+            </button>
+          </div>
         </div>
 
         <!-- Online Users List -->
         <section class="info-section" aria-labelledby="info-users-heading">
           <div class="info-section-head">
-            <h3 id="info-users-heading">Pengguna Online</h3>
-            <span class="info-section-count"><span id="user-count">0</span> online</span>
+            <div class="info-section-title-group">
+              <h3 id="info-users-heading">Pengguna Online</h3>
+              <span id="user-count" class="info-count-pill info-count-pill-accent">0</span>
+            </div>
+            <span class="info-section-sub">Aktif sekarang</span>
           </div>
           <ul id="users" class="info-users-list"></ul>
         </section>
@@ -596,8 +680,34 @@
         <!-- Shared Images in Active Room -->
         <section class="info-section" aria-labelledby="info-media-heading">
           <div class="info-section-head">
-            <h3 id="info-media-heading">Gambar di Room Ini</h3>
-            <span id="info-media-count" class="info-section-count">0 gambar</span>
+            <div class="info-section-title-group">
+              <h3 id="info-media-heading">Gambar di Room Ini</h3>
+              <span id="info-media-count" class="info-count-pill">0</span>
+            </div>
+            <div class="info-media-view-toggle" role="group" aria-label="Mode tampilan gambar">
+              <button type="button" id="info-media-card-btn" class="info-view-btn is-active" title="Tampilan Kartu"
+                aria-label="Tampilan kartu" aria-pressed="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="7" height="7" x="3" y="3" rx="1" />
+                  <rect width="7" height="7" x="14" y="3" rx="1" />
+                  <rect width="7" height="7" x="14" y="14" rx="1" />
+                  <rect width="7" height="7" x="3" y="14" rx="1" />
+                </svg>
+              </button>
+              <button type="button" id="info-media-list-btn" class="info-view-btn" title="Tampilan Daftar"
+                aria-label="Tampilan daftar" aria-pressed="false">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="8" x2="21" y1="6" y2="6" />
+                  <line x1="8" x2="21" y1="12" y2="12" />
+                  <line x1="8" x2="21" y1="18" y2="18" />
+                  <line x1="3" x2="3.01" y1="6" y2="6" />
+                  <line x1="3" x2="3.01" y1="12" y2="12" />
+                  <line x1="3" x2="3.01" y1="18" y2="18" />
+                </svg>
+              </button>
+            </div>
           </div>
           <div id="info-media-list" class="info-media-list"></div>
         </section>

@@ -5,6 +5,33 @@ import { ChatStorage, JsonFileStorage } from "./ChatStorage.ts";
 import MediaStore, { MediaStorage, SupabaseMediaStore } from "./MediaStore.ts";
 import { SupabaseStorage } from "./SupabaseStorage.ts";
 
+function loadDotEnvIfPresent(filePath = `${Deno.cwd()}/.env`): void {
+  try {
+    const raw = Deno.readTextFileSync(filePath);
+    for (const rawLine of raw.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith("#")) continue;
+      const eqIdx = line.indexOf("=");
+      if (eqIdx <= 0) continue;
+      const key = line.slice(0, eqIdx).trim();
+      let val = line.slice(eqIdx + 1).trim();
+      if (
+        (val.startsWith('"') && val.endsWith('"')) ||
+        (val.startsWith("'") && val.endsWith("'"))
+      ) {
+        val = val.slice(1, -1);
+      }
+      if (key && Deno.env.get(key) === undefined) {
+        Deno.env.set(key, val);
+      }
+    }
+  } catch {
+    // Ignore when .env is absent (e.g., Render / Docker production environment).
+  }
+}
+
+loadDotEnvIfPresent();
+
 function readEnv(key: string, fallback: string): string {
   try {
     return Deno.env.get(key) ?? fallback;

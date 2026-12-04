@@ -3,8 +3,8 @@ FROM denoland/deno:2.3.1
 WORKDIR /app
 
 COPY deno.json deno.lock ./
-COPY main.ts ChatServer.ts ChatStorage.ts SupabaseStorage.ts AuthService.ts MediaStore.ts ./
-RUN deno cache main.ts
+COPY server ./server
+RUN deno cache server/main.ts
 
 COPY public ./public
 
